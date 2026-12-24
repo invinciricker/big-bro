@@ -32,6 +32,7 @@ function dot(t) {
 }
 
 /* ---------- drawing ---------- */
+function ground(f) { document.body.dataset.f = f; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--f').trim(); }
 export function draw(top) {
   document.body.classList.toggle('demo', live.demo);
   if (gate) return drawGate();
@@ -40,7 +41,7 @@ export function draw(top) {
   const inbox = of('need').filter(x => x.by === other() && !x.done).at(-1);
   if (inbox && (t === 'us' || t === 'need') && !document.hidden && !of('heard').some(h => h.to === inbox.id)) { put('heard', {to: inbox.id}); V.look(); }
   const [f, key, html, at] = V.hero(t), k = [m, p, t, key].join();
-  document.body.dataset.f = f; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--f').trim();
+  ground(f);
   $('top').innerHTML = `<button type="button" class="me" data-a="acct:open" aria-label="${esc(name(m))}, your account"><img src="img/bead-${V.BEAD[m]}.webp" alt="">${esc(name(m))}</button>` + (m === 'r' ? `<div id="pair" role="group" aria-label="Who you are with">${['b', 's'].map(x => `<button type="button" id="w-${x}" data-a="with:${x}" aria-pressed="${p === x}">${esc(name(x))}${p !== x && waiting(x) ? '<em aria-label="Something new"></em>' : ''}</button>`).join('')}</div>` : '') + (St.state.online ? '' : '<span class="off">Offline</span>');
   V.look();
   if (k !== shown) { $('hero').innerHTML = html; shown = k; if (t === 'us') beads(); if (t === 'money') spinner($('spin'), V.goal().g); }
@@ -69,7 +70,7 @@ function judge(i, yes) { keep('card:' + i, yes ? 'y' : 'n'); draw(); }
 
 /* ---------- signing in ---------- */
 function drawGate() {
-  const g = V.gate(gate); document.body.dataset.f = g.tone; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--f').trim();
+  const g = V.gate(gate); ground(g.tone);
   $('top').innerHTML = $('nav').innerHTML = ''; shown = '';
   $('hero').innerHTML = `<div id="strand"></div>${g.h}`; $('sheet').className = 'gate'; $('sheet').innerHTML = g.s; strand($('strand'), g.beads, {max: 96, slack: 1.34}); scrollTo(0, 0);
 }
@@ -173,7 +174,8 @@ const DO = {
   async invite(p) { if (await invite(p)) { V.look(); $('dlg').open ? dialog() : draw(); } return 0; },
   async copylink(p) { toast(await copy(ui().link[p].url) ? 'Copied. Paste it to ' + name(p) + '.' : 'Copying didn\'t work'); return 0; },
   async family(p) { if (await invite(p)) { ui().w = p; $('dlg').close(); ui().acct = ''; const l = ui().link[p]; $('dlg').firstElementChild.innerHTML = `<h2 id="dlg-h">${esc(name(p))}'s link</h2><p>It works once and lasts 14 days. Don't open it yourself.</p><p class="code">${esc(l.url)}</p><div class="row"><a class="go" href="https://wa.me/?text=${encodeURIComponent('Here is your own way into our app. It works once, so open it on your phone: ' + l.url)}" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="alt" data-a="copylink:${p}">Copy the link</button></div><div><button type="button" class="link" data-a="acct:">Back</button></div>`; $('dlg').showModal(); } return 0; },
-  acct(v) { ui().acct = v === 'open' ? '' : v; dialog(); return 0; }, install() { ui().acct = 'home'; dialog(); return 0; },
+  acct(v) { ui().acct = v === 'open' ? '' : v; dialog(); return 0; },
+  look(v) { document.documentElement.dataset.look = v; try { localStorage.setItem('bigbro.look', v); } catch {} ground(document.body.dataset.f); dialog(); return 0; }, install() { ui().acct = 'home'; dialog(); return 0; },
   async doinstall() { const p = live.prompt; live.prompt = null; p?.prompt(); await p?.userChoice; $('dlg').close(); return 0; }, close() { $('dlg').close(); return 0; },
   async out() { const r = await St.signOut(DO.sure); if (r === 'unsent') { DO.sure = true; toast('Some things haven\'t been sent yet. Tap again to sign out and lose them.'); return 0; } DO.sure = false; $('dlg').close(); gate = {}; draw(1); return 0; },
   stay() { gate = null; draw(1); return 0; }, retry() { location.reload(); return 0; },

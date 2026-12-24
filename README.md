@@ -16,6 +16,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/scenes.js` | The beads, the turning objects, the cards |
 | `js/store.js` | Keeps a copy on the phone and stays in step with the database |
 | `js/keys.js` | Passwords and locks |
+| `js/look.js` | Opens the app in the colours this phone chose |
 | `sw.js` | Lets the app open without a connection, and brings new versions |
 
 ## Changing it
