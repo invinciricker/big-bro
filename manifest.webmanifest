@@ -1,0 +1,18 @@
+{
+  "id": "/big-bro/",
+  "name": "Big bro",
+  "short_name": "Big bro",
+  "description": "A small private app for one family.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffb70a",
+  "theme_color": "#ffb70a",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
