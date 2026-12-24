@@ -1,6 +1,6 @@
 // Keeps the app on the phone, so it opens fast and without a connection, and updates in one piece.
 // VERSION is written by stamp.mjs. A new value is what tells every phone that there is a new version.
-const VERSION = '4770ce16f8';
+const VERSION = '50e664c95b';
 const APP = 'bigbro-app-' + VERSION, PICTURES = 'bigbro-pictures';
 const FILES = ['./', 'app.css', 'manifest.webmanifest', 'fonts/archivo.woff2', 'icons/icon-192.png',
   'js/app.js', 'js/config.js', 'js/keys.js', 'js/look.js', 'js/scenes.js', 'js/screens.js', 'js/sms.js', 'js/store.js',

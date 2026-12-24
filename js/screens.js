@@ -105,8 +105,9 @@ function question() {
   if (mine) return `<div class="bub me"><b>You</b>${esc(mine.t)}</div><p class="soft">It opens for both of you when ${t} answers. No rush.</p>`;
   return `${theirs ? `<div class="shut"><i></i><i></i><i></i><b>${t} has answered. Reply to open it.</b></div>` : ''}${area('ans', 'Your answer', 3)}${btn('answer', 'Share my answer')}<div>${btn('skip', S.ui.skip ? 'Keep this question' : 'Try another question', 'link')}</div>${S.ui.skip ? questions(r) : ''}`;
 }
+const chose = () => { try { return !!localStorage.getItem('bigbro.look'); } catch { return false; } };
 const FIRST = () => {
-  const p = pair(), a = [['Answer the first question', of('answer').some(x => x.by === me()), 'tab:us']];
+  const p = pair(), a = [['Answer the first question', of('answer').some(x => x.by === me()), 'tab:us'], ['Pick your colours', chose(), 'acct:look']];
   a.push(p === 's' ? ['Flip a few cards and keep the days you like', notes('card:').length > 2, 'go:proj,try'] : ['Look through the ideas and start one', notes('pj:').length > 0, 'go:proj,lib']);
   a.push([`Tell ${name('r')} one thing you need`, of('need').some(x => x.by === me()) || of('idea').some(x => x.by === me()), 'tab:need']);
   if (!installed()) a.push(['Put the app on your home screen', false, 'install']);
