@@ -1,18 +1,21 @@
 // What each screen looks like. Every function returns HTML; app.js puts it on the page and handles the taps.
 import {S, me, pair, other, name, all, get, notes, state, live} from './store.js';
+import * as Made from './claude.js';
+import * as G from './guide.js';
+import {codeForm} from './private.js';
 
 export const $ = i => document.getElementById(i);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const nb = s => esc(s).replaceAll('M-Pesa', 'M-\u2060Pesa');
+export const nb = s => esc(s).replaceAll('M-Pesa', 'M-\u2060Pesa');
 export const ksh = n => 'KSh ' + Number(n || 0).toLocaleString('en-US');
 export const toNum = v => Math.round(Number(String(v || '').replace(/[^\d.]/g, ''))) || 0;
 export const HEX = {pink: 'var(--pink)', mint: 'var(--mint)', aqua: 'var(--aqua)', sun: 'var(--sun)', lilac: 'var(--lilac)', cream: 'var(--cream)'};
-const TONE = {dumbbell: 'pink', controller: 'mint', spool: 'aqua', plant: 'sun', stall: 'lilac', mic: 'mint', lens: 'pink', books: 'sun', plaster: 'aqua', bulb: 'lilac', 'goal-laptop': 'pink', compass: 'mint', umbrella: 'sun', drone: 'aqua', mapin: 'sun', panel: 'pink', honey: 'aqua', clap: 'pink', cap: 'sun', hen: 'lilac', cup: 'pink', lock: 'sun', tap: 'sun', letter: 'aqua', palette: 'mint', coins: 'mint', signpost: 'sun', 'goal-phone': 'lilac', goat: 'sun', basket: 'aqua', moto: 'pink', bricks: 'mint', gate: 'sun', sack: 'lilac', bottle: 'pink', mug: 'aqua', handset: 'mint', stairs: 'sun'};
+const TONE = {dumbbell: 'pink', controller: 'mint', spool: 'aqua', plant: 'sun', stall: 'lilac', mic: 'mint', lens: 'pink', books: 'sun', plaster: 'aqua', bulb: 'lilac', 'goal-laptop': 'pink', compass: 'mint', umbrella: 'sun', drone: 'aqua', mapin: 'sun', panel: 'pink', honey: 'aqua', clap: 'pink', cap: 'sun', hen: 'lilac', cup: 'pink', lock: 'sun', tap: 'sun', letter: 'aqua', palette: 'mint', coins: 'mint', signpost: 'sun', 'goal-phone': 'lilac', goat: 'sun', basket: 'aqua', moto: 'pink', bricks: 'mint', gate: 'sun', sack: 'lilac', bottle: 'pink', mug: 'aqua', handset: 'mint', stairs: 'sun', diary: 'lilac', pig: 'sun', plane: 'pink', flag: 'sun', house: 'aqua', gift: 'pink', chat: 'mint', 'goal-bike': 'mint'};
 export const tone = o => TONE[o] || 'sun';
-const hue = o => HEX[tone(o)], pic = o => `img/${/^[a-z-]+$/.test(o || '') ? o : 'bulb'}.webp`;
+export const hue = o => HEX[tone(o)], pic = o => `img/${/^[a-z-]+$/.test(o || '') ? o : 'bulb'}.webp`;
 export const OBJ = ['dumbbell', 'controller', 'spool', 'plant', 'stall', 'mic', 'lens', 'books', 'plaster', 'bulb', 'drone', 'mapin', 'panel', 'honey', 'clap', 'palette', 'basket', 'moto', 'goat', 'cup', 'hen', 'gate', 'bricks', 'sack', 'cap', 'tap'];
-const OBJN = {dumbbell: 'Dumbbell', controller: 'Game controller', spool: 'Thread', plant: 'Plant', stall: 'Market stall', mic: 'Microphone', lens: 'Magnifying glass', books: 'Books', plaster: 'Plaster', bulb: 'Light bulb', drone: 'Drone', mapin: 'Map', panel: 'Solar panel', honey: 'Honey', clap: 'Film', palette: 'Paint', cup: 'Cup', hen: 'Hen', cap: 'Graduation cap', tap: 'Water tap', basket: 'Basket', moto: 'Wheel', goat: 'Goat', gate: 'Gate', bricks: 'Bricks', sack: 'Sack'};
+export const OBJN = {dumbbell: 'Dumbbell', controller: 'Game controller', spool: 'Thread', plant: 'Plant', stall: 'Market stall', mic: 'Microphone', lens: 'Magnifying glass', books: 'Books', plaster: 'Plaster', bulb: 'Light bulb', drone: 'Drone', mapin: 'Map', panel: 'Solar panel', honey: 'Honey', clap: 'Film', palette: 'Paint', cup: 'Cup', hen: 'Hen', cap: 'Graduation cap', tap: 'Water tap', basket: 'Basket', moto: 'Wheel', goat: 'Goat', gate: 'Gate', bricks: 'Bricks', sack: 'Sack', pig: 'Piggy bank', plane: 'Plane', house: 'House', gift: 'Gift', flag: 'Flag on a mountain', chat: 'Chat', coins: 'Coins', umbrella: 'Umbrella', 'goal-bike': 'Bicycle', 'goal-phone': 'Phone', 'goal-laptop': 'Laptop'};
 export const KINDS = {
   listen: ['Just listen', 'No fixing, no advice', 'mug', o => `Let ${o} talk. Ask what it was like, and keep your ideas for another day.`],
   think: ['Help me think', 'Ask me good questions', 'bulb', () => 'Start with a question: "What options do you see so far?"'],
@@ -31,25 +34,26 @@ export const of = k => L.filter(i => i.kind === k);
 export const C = (k = 'all') => S.content?.[k] || {};
 export const lib = id => C().lib?.[id], big = () => esc(name('r')), them = () => esc(name(other())), kid = () => esc(name(pair()));
 const nick = () => { const n = C('r').nick?.[pair()]; return n ? 'your ' + esc(n) : kid(); };
-const by = k => k === me() ? 'You' : esc(name(k)), R = () => me() === 'r';
-export const did = i => pair() + '-' + i, val = i => S.ui.d?.[did(i)] || '';
-const lc = t => t[0].toLowerCase() + t.slice(1), cap = t => t[0].toUpperCase() + t.slice(1);
-const fmt = (t, o = {day: 'numeric', month: 'long'}) => new Intl.DateTimeFormat('en-GB', o).format(t);
+export const by = k => k === me() ? 'You' : esc(name(k)), R = () => me() === 'r';
+// what is being typed is kept per person I am with, except on my own page (p_...)
+export const did = i => i.startsWith('p_') ? i : pair() + '-' + i, val = i => S.ui.d?.[did(i)] || '';
+export const lc = t => t[0].toLowerCase() + t.slice(1), cap = t => t[0].toUpperCase() + t.slice(1);
+export const fmt = (t, o = {day: 'numeric', month: 'long'}) => new Intl.DateTimeFormat('en-GB', o).format(t);
 export const iso = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const noon = s => new Date(s + 'T12:00:00'), today = () => iso(Date.now());
-const ago = t => { const n = Math.round((noon(today()) - noon(iso(t))) / 864e5); return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? fmt(t, {weekday: 'long'}) : fmt(t); };
+export const noon = s => new Date(s + 'T12:00:00'), today = () => iso(Date.now());
+export const ago = t => { const n = Math.round((noon(today()) - noon(iso(t))) / 864e5); return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? fmt(t, {weekday: 'long'}) : fmt(t); };
 const pick = (list, seed, n) => { const a = list.slice(); let s = 7; for (const c of String(seed)) s = (s * 31 + c.charCodeAt(0)) % 99991; for (let i = a.length - 1; i > 0; i--) { s = (s * 48271 + 11) % 99991; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
 
 /* ---------- small pieces ---------- */
 export const btn = (a, t, c = 'go', more = '') => `<button type="button" class="${c}" data-a="${a}" ${more}>${t}</button>`;
-const area = (i, l, n = 3, ph = '', max = 1000) => `<label for="${did(i)}">${l}<textarea id="${did(i)}" rows="${n}" maxlength="${max}" placeholder="${esc(ph)}">${esc(val(i))}</textarea></label>`;
-const inp = (i, l, at = '') => `<label for="${did(i)}">${l}<input id="${did(i)}" value="${esc(val(i))}" ${at}></label>`;
-const NUM = 'inputmode="numeric" maxlength="9" autocomplete="off"';
-const adder = (i, l, a, b = 'Add', at = 'maxlength="180"') => `<div class="add"><input id="${did(i)}" aria-label="${l}" placeholder="${l}" ${at} value="${esc(val(i))}">${btn(a, b)}</div>`;
-const fills = (i, list) => list?.length && !val(i) ? `<div class="chips">${list.map(t => btn(`fill:${i},` + esc(t), esc(t), '')).join('')}</div>` : '';
-const pile = a => `<div class="pile" aria-hidden="true">${a.map(([o, x, y, s, d], i) => `<div class="ob" style="--x:${x};--y:${y};--s:${s};--d:${d};--i:${i}"><img src="${pic(o)}" alt=""></div>`).join('')}</div>`;
-const card = (o, h, body, c = hue(o)) => `<div class="pn o" style="--c:${c}"><img class="po" src="${pic(o)}" alt="">${h ? `<h3>${h}</h3>` : ''}${body}</div>`;
-const links = k => k?.length ? `<ul class="lk">${k.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul>` : '';
+export const area = (i, l, n = 3, ph = '', max = 1000) => `<label for="${did(i)}">${l}<textarea id="${did(i)}" rows="${n}" maxlength="${max}" placeholder="${esc(ph)}">${esc(val(i))}</textarea></label>`;
+export const inp = (i, l, at = '') => `<label for="${did(i)}">${l}<input id="${did(i)}" value="${esc(val(i))}" ${at}></label>`;
+export const NUM = 'inputmode="numeric" maxlength="9" autocomplete="off"';
+export const adder = (i, l, a, b = 'Add', at = 'maxlength="180"') => `<div class="add"><input id="${did(i)}" aria-label="${l}" placeholder="${l}" ${at} value="${esc(val(i))}">${btn(a, b)}</div>`;
+export const fills = (i, list) => list?.length && !val(i) ? `<div class="chips">${list.map(t => btn(`fill:${i},` + esc(t), esc(t), '')).join('')}</div>` : '';
+export const pile = a => `<div class="pile" aria-hidden="true">${a.map(([o, x, y, s, d], i) => `<div class="ob" style="--x:${x};--y:${y};--s:${s};--d:${d};--i:${i}"><img src="${pic(o)}" alt=""></div>`).join('')}</div>`;
+export const card = (o, h, body, c = hue(o)) => `<div class="pn o" style="--c:${c}"><img class="po" src="${pic(o)}" alt="">${h ? `<h3>${h}</h3>` : ''}${body}</div>`;
+const links = k => k?.length ? `<ul class="refs">${k.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul>` : '';
 const offline = () => S.out.length || S.dirty ? !state.online : false;
 const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
 
@@ -63,6 +67,7 @@ export function moments() {
   of('rule').forEach((r, i) => ev.push([r.at, `Rule ${i + 1} went in the book`]));
   of('call').forEach(c => ev.push([c.at, 'You had a call']));
   of('idea').filter(i => i.by !== 'r').forEach(i => ev.push([i.at, R() ? `${name(p)} told you an idea` : `You told ${name('r')} an idea`]));
+  of('made').forEach(i => ev.push([i.at, i.by === me() ? `You showed ${name(other())} what you made: ${i.n}` : `${name(i.by)} showed you: ${i.n}`]));
   of('need').filter(n => n.done && of('heard').some(h => h.to === n.id && h.w)).forEach(n => ev.push([n.at, 'You were there for each other']));
   of('yes').forEach(y => ev.push([y.at, 'You agreed on the money']));
   for (const g of of('goal')) { let t = 0; for (const x of of('put').filter(i => i.g === g.g)) { t += x.n; if (t >= g.n) { ev.push([x.at, `${GOALS[g.g]?.[0] || 'A'} goal reached`]); break; } } }
@@ -105,9 +110,9 @@ function question() {
   if (mine) return `<div class="bub me"><b>You</b>${esc(mine.t)}</div><p class="soft">It opens for both of you when ${t} answers. No rush.</p>`;
   return `${theirs ? `<div class="shut"><i></i><i></i><i></i><b>${t} has answered. Reply to open it.</b></div>` : ''}${area('ans', 'Your answer', 3)}${btn('answer', 'Share my answer')}<div>${btn('skip', S.ui.skip ? 'Keep this question' : 'Try another question', 'link')}</div>${S.ui.skip ? questions(r) : ''}`;
 }
-const chose = () => { try { return !!localStorage.getItem('bigbro.look'); } catch { return false; } };
+const chose = () => { try { return !!(localStorage.getItem('bigbro.look') || localStorage.getItem('bigbro.look0')); } catch { return false; } };
 const FIRST = () => {
-  const p = pair(), a = [['Answer the first question', of('answer').some(x => x.by === me()), 'tab:us'], ['Pick your colours', chose(), 'acct:look']];
+  const p = pair(), a = [...(C(p).guide ? [['See what this app is for', !!get('saw:guide'), 'guide:']] : []), ['Answer the first question', of('answer').some(x => x.by === me()), 'tab:us'], ['Pick your colours', chose(), 'acct:look']];
   a.push(p === 's' ? ['Flip a few cards and keep the days you like', notes('card:').length > 2, 'go:proj,try'] : ['Look through the ideas and start one', notes('pj:').length > 0, 'go:proj,lib']);
   a.push([`Tell ${name('r')} one thing you need`, of('need').some(x => x.by === me()) || of('idea').some(x => x.by === me()), 'tab:need']);
   if (!installed()) a.push(['Put the app on your home screen', false, 'install']);
@@ -130,7 +135,7 @@ function bigBro() {
 export function us() {
   const tones = [HEX.sun, HEX.aqua, HEX.pink, HEX.mint, HEX.lilac, HEX.cream], topics = of('topic'), old = of('round').filter(r => of('answer').filter(a => a.to === r.id && a.t).length > 1).slice(0, -1).reverse();
   const rules = of('rule'), hint = rules.length < 6 ? pick(C().rules || [], rules.length + pair(), 3) : [];
-  return (joined() || !R() ? '' : `<section>${invite()}</section>`) + `<section>${joined() || of('answer').length ? '' : `<p class="soft">Answer first, and it will be waiting when ${them()} arrives.</p>`}${question()}</section>` + incoming() + start() +
+  return G.news() + (joined() || !R() ? '' : `<section>${invite()}</section>`) + `<section>${joined() || of('answer').length ? '' : `<p class="soft">Answer first, and it will be waiting when ${them()} arrives.</p>`}${question()}</section>` + incoming() + start() +
   `<section><h2>Next call</h2><ul class="li">${topics.map(c => `<li><span>${esc(c.t)}<small>${by(c.by)}</small></span>${c.by === me() ? btn('drop:topic,' + c.id, 'Remove', '', `aria-label="Remove ${esc(c.t)}"`) : ''}</li>`).join('') || '<li><span class="soft">Nothing to talk about yet. Add one thing each before you ring.</span></li>'}</ul>${adder('topic', 'Something to talk about', 'topic')}${topics.length < 3 ? fills('topic', pick(C().topics || [], today() + topics.length, 3)) : ''}<div>${btn('called', 'We had our call', 'alt')}</div></section>` + bigBro() +
   `<section><h2>Our rulebook</h2>${rules.length ? `<ul class="fan">${rules.map((r, i) => `<li style="background:${tones[i % 6]};--r:${[-2.5, 1.6, -1, 2.2][i % 4]}deg"><span class="xl">${i + 1}</span><p>${esc(r.t)}</p><small>${by(r.by)}</small></li>`).join('')}</ul>` : '<p class="soft">Rules life taught you, big or silly. Start with one of these, or write your own.</p>'}${adder('rule', 'A rule life taught you', 'rule')}${fills('rule', hint)}</section>` +
   (old.length ? `<section><details><summary>Look back at ${old.length} ${old.length === 1 ? 'question' : 'questions'}</summary>${old.map(r => `<div class="past"><h3>${esc(r.q)}</h3>${of('answer').filter(a => a.to === r.id).map(a => `<p><b>${by(a.by)}</b> ${esc(a.t)}</p>`).join('')}</div>`).join('')}</details></section>` : '') +
@@ -148,8 +153,8 @@ export function need() {
 
 /* ---------- Projects ---------- */
 export const projects = () => notes('pj:').map(x => ({id: x.id, d: [], q: [], ...x.v})).sort((a, b) => (a.at || 0) - (b.at || 0));
-const steps = n => { const c = [HEX.sun, '#fff3dc', 'var(--red)', HEX.pink], s = Math.min(n, 6); return `<div class="st" aria-hidden="true">${Array.from({length: s}, (_, i) => `<i style="--h:${i};--c:${c[i % 4]}"></i>`).join('')}<i class="n" style="--h:${s};--c:#8a819c"></i></div>`; };
-const pjCard = (o, t, line, foot, a, id = '') => `<button type="button" class="pj" ${id ? `id="${id}"` : ''} data-a="${a}" style="--c:${hue(o)}"><b class="xl">${t}</b><span>${line}</span>${foot ? `<em>${foot}</em>` : ''}<img src="${pic(o)}" alt="" loading="lazy"></button>`;
+export const steps = n => { const c = [HEX.sun, '#fff3dc', 'var(--red)', HEX.pink], s = Math.min(n, 6); return `<div class="st" aria-hidden="true">${Array.from({length: s}, (_, i) => `<i style="--h:${i};--c:${c[i % 4]}"></i>`).join('')}<i class="n" style="--h:${s};--c:#8a819c"></i></div>`; };
+export const pjCard = (o, t, line, foot, a, id = '') => `<button type="button" class="pj" ${id ? `id="${id}"` : ''} data-a="${a}" style="--c:${hue(o)}"><b class="xl">${t}</b><span>${line}</span>${foot ? `<em>${foot}</em>` : ''}<img src="${pic(o)}" alt="" loading="lazy"></button>`;
 const nows = () => (C(pair()).now || []).map(id => ({id, ...C().now?.[id]})).filter(x => x.t && (!x.d || x.d >= today())).sort((a, b) => (a.d && !a.from ? a.d : '9') < (b.d && !b.from ? b.d : '9') ? -1 : 1);
 const when = x => x.tag ? esc(x.tag) : x.from && x.from > today() ? 'Opens ' + fmt(noon(x.from)) : x.d ? (() => { const n = Math.round((noon(x.d) - noon(today())) / 864e5); return n < 1 ? 'Closes today' : n === 1 ? 'Closes tomorrow' : 'Closes ' + fmt(noon(x.d)); })() : 'Open now';
 export const urgent = () => nows().filter(x => x.d && (!x.from || x.from <= today()) && noon(x.d) - Date.now() < 30 * 864e5 && !get('saw:' + x.id));
@@ -166,7 +171,7 @@ function path(id) {
   const x = lib(id), on = ME_WAY()[id], y = C(pair()).why?.[id];
   return `<div class="wrap"><div>${btn('open:', 'Back', 'link')}</div><div class="pn" style="--c:${HEX.sun}"><h3>${R() ? 'It starts with' : 'This week'}</h3><p class="xl" style="font-size:22px">${esc(x.s[0])}</p>${R() ? '' : `<div>${on ? btn('open:pj,' + on, 'Open my project') : btn('take:' + id, 'Start this')}</div>`}</div></div>
   <section><h2>One step at a time</h2><ol class="ladder">${x.s.map((t, i) => `<li style="--n:${i}"><span>${esc(t)}</span></li>`).join('')}</ol></section>
-  <section><ul class="facts"><li><b>Cost</b><span>${esc(x.c)}${x.f ? '. A phone is enough to start.' : ''}</span></li><li><b>Can lead to</b><span>${esc(x.l)}</span></li><li><b>Watch out</b><span>${esc(x.w)}</span></li>${y ? `<li><b>Near you</b><span>${esc(y[0])}${y[1] ? links([y[1]]) : ''}</span></li>` : ''}</ul>${x.k ? `<h3>Look it up</h3>${links(x.k)}<p class="soft">Checked on ${fmt(noon(C().checked))}. Prices and dates change, so ask before you pay.</p>` : ''}</section>
+  <section><ul class="facts"><li><b>Cost</b><span>${esc(x.c)}${x.f ? '. A phone is enough to start.' : ''}</span></li><li><b>Can lead to</b><span>${esc(x.l)}</span></li><li><b>Watch out</b><span>${esc(x.w)}</span></li>${y ? `<li><b>Near you</b><span>${esc(y[0])}${y[1] ? links([y[1]]) : ''}</span></li>` : ''}</ul>${x.k ? `${(k => k.length ? `<h3>Look it up</h3>${links(k)}` : '')(x.k.filter(l => l[1] !== y?.[1]?.[1]))}<p class="soft">Checked on ${fmt(noon(C().checked))}. Prices and dates change, so ask before you pay.</p>` : ''}</section>
   <section>${R() ? `<h2>Suggest it to ${kid()}</h2>${area('sug', `Why you thought of ${kid()}`, 2, 'An idea, not an instruction')}<div>${btn('suggest:' + id, 'Send to ' + kid())}</div>` : `<h2>Tell ${big()} about this</h2>${area('sug', 'What do you think of it?', 2)}<div>${btn('suggest:' + id, 'Send to ' + big(), 'alt')}</div>`}</section>`;
 }
 function chance(id) {
@@ -220,7 +225,7 @@ function helper() {
     return `<div class="cl"><h2>Think it over with Claude</h2><p class="soft">Claude reads your notes in Projects so it can help. ${big()} doesn't see this page.</p><div class="log" id="log">${c.map(x => `<div class="bub${x.v.by === 'me' ? ' me' : ''}">${esc(x.v.t)}</div>`).join('')}${live.asking ? '<div class="bub" id="live">Thinking...</div>' : ''}</div><div class="chips">${['Ask me a question that makes me think', 'What do you notice about me?', 'Give me one small step for this week'].map(t => btn('cq', t, '')).join('')}</div>${adder('cl', 'Write to Claude', 'cl', live.asking ? 'Stop' : 'Send', 'maxlength="900"')}${c.length ? `<div>${btn('clr', 'Clear this chat', 'link')}</div>` : ''}</div>`;
   }
   const n = thinkNotes();
-  return `<div class="cl"><h2>Think it over with Claude</h2><p>Claude is an AI you can talk to for free. Copy your notes here, then paste them in the chat that opens. Only what you paste goes there.</p>${n ? `<details><summary>See what will be copied</summary><pre>${esc(n)}</pre></details>` : '<p class="soft">Answer one question above or start a project first, so Claude has something to go on.</p>'}<div>${btn('claude', 'Copy my notes and open Claude', 'go', n ? '' : 'disabled')}</div><p class="soft">It can be wrong about prices, courses and dates, so check those with a person.</p></div>`;
+  return `<div class="cl"><h2>Think it over with Claude</h2><p>Claude is an AI you can talk to. Copy your notes here, then paste them in the chat that opens. Only what you paste goes there.</p>${n ? `<details><summary>See what will be copied</summary><pre>${esc(n)}</pre></details>` : '<p class="soft">Answer one question above or start a project first, so Claude has something to go on.</p>'}<div>${btn('claude', 'Copy my notes and open Claude', 'go', n ? '' : 'disabled')}</div><p class="soft">It can be wrong about prices, courses and dates, so check those with a person.</p></div>`;
 }
 function think() {
   const T = C(pair()).think || []; if (!T.length) return '';
@@ -231,12 +236,18 @@ function showing() {
   const p = of('pj');
   return `<section>${p.length ? `<h2>${kid()} is showing you</h2>` : `<h2>Nothing to see yet</h2><p class="soft">${kid()} chooses which projects to show you. Until then, they stay private.</p>`}${p.map(x => { const n = x.d?.length || 0, c = of('cheer').find(i => i.to === x.id); return `<div class="pj" style="--c:${hue(x.o)}"><b class="xl">${esc(x.n)}</b><span>${x.x ? 'Next: ' + esc(lc(x.x)) : ''}</span><em>${n ? 'Latest: ' + esc(lc(x.d.at(-1))) : 'Just started'}</em><img src="${pic(x.o)}" alt="">${n && (!c || c.n < n) ? `<div>${btn(`cheer:${x.id},${n}`, 'Say well done')}</div>` : c ? '<em>You said well done</em>' : ''}</div>`; }).join('')}</section>`;
 }
-const SUBS = {b: [['pj', 'My projects'], ['lib', 'Ideas'], ['think', 'Think'], ['ideas', 'Tell']], s: [['try', 'Explore'], ['pj', 'My projects'], ['think', 'Think'], ['ideas', 'Tell']], r: [['ideas', 'Ideas'], ['show', 'Projects'], ['paths', 'Paths']]};
+const SUBS = {b: [['pj', 'My projects'], ['lib', 'Ideas'], ['made', 'With Claude'], ['think', 'Think'], ['ideas', 'Tell']], s: [['try', 'Explore'], ['pj', 'My projects'], ['made', 'With Claude'], ['think', 'Think'], ['ideas', 'Tell']], r: [['ideas', 'Ideas'], ['made', 'With Claude'], ['show', 'Projects'], ['paths', 'Paths']]};
 export const sub = () => { const l = SUBS[me()], u = S.ui.sub; return l.some(x => x[0] === u) ? u : l[0][0]; };
-export const opened = () => { const [k, id] = (S.ui.open || '').split(','); return k === 'lib' && lib(id) ? {k, id, x: lib(id)} : k === 'now' && C().now?.[id] ? {k, id, x: C().now[id]} : k === 'pj' && !R() ? (x => x ? {k, id, x} : null)(projects().find(p => p.id === id)) : null; };
+export const opened = () => { const [k, id] = (S.ui.open || '').split(','); return k === 'lib' && lib(id) ? {k, id, x: lib(id)} : k === 'now' && C().now?.[id] ? {k, id, x: C().now[id]} : k === 'ask' ? (x => x ? {k, id, x} : null)(Made.tries()[id]) : k === 'pj' && !R() ? (x => x ? {k, id, x} : null)(projects().find(p => p.id === id)) : null; };
+// something new in one part of Projects, until that part is opened
+export function fresh(u) {
+  const saw = S.ui.saw || {}, t = saw[pair() + 'u-' + u] ?? saw[pair() + 'proj'] ?? 0, new_ = (k, on) => of(k).some(x => x.by !== me() && x.at > t && (!on || of(on).some(i => i.id === x.to)));
+  return {ideas: () => new_('idea') || new_('reply', 'idea'), made: () => new_('made') || new_('reply', 'made') || new_('cheer', 'made'), show: () => new_('pj'), pj: () => new_('cheer', 'pj')}[u]?.() || false;
+}
+export const freshSub = () => (SUBS[me()].find(x => fresh(x[0])) || [''])[0], freshAny = () => !!freshSub();
 export function proj() {
-  const o = opened(), u = sub(); if (o) return {lib: () => path(o.id), now: () => chance(o.id), pj: () => detail(o.x)}[o.k]();
-  return `<div class="wrap" style="padding-bottom:0"><div class="tabs" role="group" aria-label="Projects">${SUBS[me()].map(t => btn('sub:' + t[0], t[1] === 'Tell' ? 'Tell ' + big() : t[1], '', `id="u-${t[0]}" aria-pressed="${u === t[0]}"`)).join('')}</div></div>` + {pj: list, think, ideas, show: showing, try: () => explore() + openNow() + library() + people(), lib: () => openNow() + library() + (projects().some(p => p.o === 'dumbbell') ? '' : food()) + explore() + people(), paths: () => openNow() + library()}[u]();
+  const o = opened(), u = sub(); if (o) return {lib: () => path(o.id), now: () => chance(o.id), pj: () => detail(o.x), ask: () => Made.ask(o.id)}[o.k]();
+  return `<div class="wrap" style="padding-bottom:0"><div class="tabs" role="group" aria-label="Projects">${SUBS[me()].map(t => btn('sub:' + t[0], (t[1] === 'Tell' ? 'Tell ' + big() : t[1]) + (u !== t[0] && fresh(t[0]) ? '<em role="img" aria-label="Something new"></em>' : ''), '', `id="u-${t[0]}" aria-pressed="${u === t[0]}"`)).join('')}</div></div>` + {pj: list, think, ideas, made: Made.made, show: showing, try: () => explore() + openNow() + library() + people(), lib: () => openNow() + library() + (projects().some(p => p.o === 'dumbbell') ? '' : food()) + explore() + people(), paths: () => openNow() + library()}[u]();
 }
 
 /* ---------- Money ---------- */
@@ -292,11 +303,12 @@ export function hero(tab) {
     return ['pink', 'n', `<h1>What do you need from ${r ? nick() : 'your big bro'}?</h1>` + pile(a.slice().reverse().map(([i, v]) => [v[2], ...at[i]])), at];
   }
   if (tab === 'money') { const g = goal(), G = GOALS[g.g]; return ['green', g.g, `<h1>${G[0]}</h1><p class="amt" id="amt"></p><div class="spin" id="spin" role="img" style="--z:${G[3]}" aria-label="${G[0]}, painted as far as you have saved"><i class="cy"></i><i class="pt"></i></div>`]; }
-  const o = opened(); if (o) { const x = o.x, h = o.k === 'now' ? x.t : x.n, s = o.k === 'lib' ? x.h : o.k === 'pj' ? x.w : ''; return [tone(x.o), S.ui.open, `<h1>${nb(h)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}` + pile([[x.o, 51, 48, 300, 12]])]; }
+  const o = opened(); if (o) { const x = o.x, h = o.k === 'now' ? x.t : x.n, s = o.k === 'lib' || o.k === 'ask' ? x.h : o.k === 'pj' ? x.w : ''; return [tone(x.o), S.ui.open, `<h1>${nb(h)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}` + pile([[x.o, 51, 48, 300, 12]])]; }
   const u = sub(), V = {
     pj: ['blue', p === 's' ? 'Your projects' : 'Build a life you\'re proud of', p === 's' ? [['stairs', 47, 45, 300, 6], ['palette', 85, 74, 150, 20], ['spool', 14, 80, 118, -16]] : [['stairs', 47, 45, 318, 6], ['controller', 85, 74, 152, 20], ['dumbbell', 14, 80, 128, -16]]],
     lib: ['blue', 'What could you build?', [['honey', 13, 74, 132, -14], ['mapin', 86, 66, 158, 16], ['drone', 47, 42, 330, 8], ['clap', 80, 20, 100, -8]]],
     try: ['aqua', 'Find what you want to do', [['mic', 13, 38, 130, -10], ['signpost', 50, 46, 312, 5], ['palette', 85, 70, 146, 18], ['plant', 15, 77, 122, 14]]],
+    made: ['red', r ? `What ${nick()} does with Claude` : 'What did you do with Claude?', [['chat', 50, 47, 310, 7], ['palette', 86, 74, 138, 17], ['books', 14, 76, 126, -14]]],
     think: ['lilac', 'Think it through', [['books', 15, 72, 140, -12], ['bulb', 50, 46, 270, 7], ['compass', 86, 68, 140, 16]]],
     ideas: ['mint', r ? `Ideas with ${nick()}` : `Tell ${big()}`, [['bulb', 15, 40, 124, -9], ['letter', 50, 50, 280, 6], ['handset', 86, 66, 140, 16]]],
     show: ['blue', `What ${nick()} is building`, [['stairs', 47, 45, 318, 6], p === 'b' ? ['dumbbell', 85, 74, 140, 18] : ['palette', 85, 74, 150, 18]]],
@@ -306,16 +318,17 @@ export function hero(tab) {
 }
 
 /* ---------- your account ---------- */
-const LOOKS = [['sunny', 'Sunny'], ['coast', 'Coast'], ['earth', 'Red earth'], ['sherbet', 'Sherbet'], ['night', 'Night'], ['gallery', 'Gallery']];
+const LOOKS = [['sunny', 'Sunny'], ['mix', 'Sunny sherbet'], ['sherbet', 'Sherbet'], ['coast', 'Coast'], ['earth', 'Red earth'], ['night', 'Night'], ['gallery', 'Gallery']];
 export function account() {
   const r = R(), a = S.ui.acct || '';
   if (a === 'look') { const now = document.documentElement.dataset.look || 'sunny'; return `<h2 id="dlg-h">Pick your colours</h2><p class="soft">Only this phone changes.</p><ul class="looks">${LOOKS.map(([k, t]) => `<li${k === now ? ' class="on"' : ''}><button type="button" class="lk" data-look="${k}" data-a="look:${k}" aria-pressed="${k === now}"><span>${['fpink', 'faqua', 'fblue', 'sun'].map(c => `<i style="--c:var(--${c})"></i>`).join('')}</span><b>${t}</b></button></li>`).join('')}</ul><div>${btn('acct:', 'Back', 'link')}</div>`; }
   if (a === 'pw') return `<h2 id="dlg-h">Change your password</h2><form data-f="pw"><input type="text" name="username" autocomplete="username" value="${esc(S.sess.name)}" hidden><label>Password now<input type="password" name="now" autocomplete="current-password" required></label><label>New password<input type="password" name="next" autocomplete="new-password" minlength="8" required></label><p class="soft">At least 8 characters. Your other phones will be signed out.</p><p class="err" role="alert"></p><div class="row"><button class="go">Save it</button>${btn('acct:', 'Back', 'link')}</div></form>`;
-  if (a === 'who') return `<h2 id="dlg-h">Who can see what</h2><ul class="facts">${(r ? [['Shared', `What you send in one space is seen by you and that one person. ${esc(name('b'))} never sees what is between you and ${esc(name('s'))}, and the other way round.`], ['You see', 'Their answers, needs, ideas, the projects they choose to show, and weekly totals.'], ['You don\'t see', 'Private projects, answers in Think, cards they kept, or single purchases. Those are locked with their own password.'], ['Only you', 'What you write under "Worth remembering".']]
-    : [['You and ' + big(), 'Your answers, what you need, ideas you send, and the projects you choose to show.' + (pair() === 'b' ? ' Money goals, and the weekly totals you send.' : '')], ['Only you', 'Private projects, your answers in Think, and the cards you kept.' + (pair() === 'b' ? ' Every single purchase.' : '') + ` They are locked with your password, so ${big()} can't open them.`], ['Nobody else', 'The app shows none of it to anyone else. There are no ads and nothing is sold.'], [big() + ' too', `${big()} also has private notes that you can't read.`]]).map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ul><div>${btn('acct:', 'Back', 'link')}</div>`;
+  if (a === 'who') return `<h2 id="dlg-h">Who can see what</h2><ul class="facts">${(r ? [['Shared', `What you send in one space is seen by you and that one person. ${esc(name('b'))} never sees what is between you and ${esc(name('s'))}, and the other way round.`], ['You see', 'Their answers, needs, ideas, what they made with Claude, the projects they choose to show, and weekly totals.'], ['You don\'t see', 'Their Private goals, private projects, answers in Think, cards they kept, or single purchases. Those are locked with their own password.'], ['Only you', 'Your Private goals, and what you write under "Worth remembering". They are locked with your password.']]
+    : [['You and ' + big(), 'Your answers, what you need, ideas you send, what you made with Claude if you share it, and the projects you choose to show.' + (pair() === 'b' ? ' Money goals, and the weekly totals you send.' : '')], ['Only you', 'Your Private goals, private projects, your answers in Think, and the cards you kept.' + (pair() === 'b' ? ' Every single purchase.' : '') + ` They are locked with your password, so ${big()} can't open them.`], ['Nobody else', 'The app shows none of it to anyone else. There are no ads and nothing is sold.'], [big() + ' too', `${big()} also has private notes that you can't read.`]]).map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ul><div>${btn('acct:', 'Back', 'link')}</div>`;
+  if (a === 'code') return codeForm();
   if (a === 'home') { const ios = /iphone|ipad|ipod/i.test(navigator.userAgent); return `<h2 id="dlg-h">Put it on your home screen</h2>${live.prompt ? `<p>It gets its own icon and opens like any other app.</p><div>${btn('doinstall', 'Add it now')}</div>` : ios ? '<ol class="ladder"><li style="--n:0"><span>Open this page in Safari</span></li><li style="--n:1"><span>Tap the Share button</span></li><li style="--n:2"><span>Choose "Add to Home Screen"</span></li></ol><p class="soft">The new icon may ask you to sign in once more, with your name and password.</p>' : '<ol class="ladder"><li style="--n:0"><span>Open this page in Chrome</span></li><li style="--n:1"><span>Tap the three dots at the top</span></li><li style="--n:2"><span>Choose "Install app" or "Add to Home screen"</span></li></ol>'}<div>${btn('acct:', 'Back', 'link')}</div>`; }
   const fam = r ? ['s', 'b'].map(p => `<li><img src="${pic('bead-' + BEAD[p])}" alt=""><span><b>${esc(name(p))}</b><small>${S.people[p]?.at ? 'Joined ' + ago(Date.parse(S.people[p].at)).toLowerCase() : S.ui.link?.[p] ? 'Link made, not used yet' : 'Not here yet'}</small></span>${btn('family:' + p, S.people[p]?.at ? 'New link' : 'Invite', '')}</li>`).join('') : '';
-  return `<div class="idc"><img src="${pic('who-' + BEAD[me()])}" alt=""><h2 id="dlg-h">${esc(S.sess.name || name(me()))}</h2></div>${r ? `<ul class="li fam">${fam}</ul><p class="soft">A new link also lets someone set a new password after forgetting the old one.</p>` : ''}<ul class="menu">${[['acct:look', 'Pick your colours'], ['acct:who', 'Who can see what'], ...(installed() || live.demo ? [] : [['acct:home', 'Put it on your home screen']]), ...(live.demo ? [['who', 'See it as someone else']] : [['acct:pw', 'Change your password'], ['out', 'Sign out']])].map(([k, t]) => `<li>${btn(k, t, '')}</li>`).join('')}</ul>${offline() ? '<p class="soft">Some things are saved on this phone and will be sent when you are back online.</p>' : ''}<div>${btn('close', 'Close', 'alt')}</div>`;
+  return `<div class="idc"><img src="${pic('who-' + BEAD[me()])}" alt=""><h2 id="dlg-h">${esc(S.sess.name || name(me()))}</h2></div>${r ? `<ul class="li fam">${fam}</ul><p class="soft">A new link also lets someone set a new password after forgetting the old one.</p>` : ''}<ul class="menu">${[...(C(me()).guide ? [['guide:', 'How this app works']] : []), ['acct:look', 'Pick your colours'], ['acct:who', 'Who can see what'], ...(installed() || live.demo ? [] : [['acct:home', 'Put it on your home screen']]), ...(live.demo ? [['who', 'See it as someone else']] : [['acct:pw', 'Change your password'], ['out', 'Sign out']])].map(([k, t]) => `<li>${btn(k, t, '')}</li>`).join('')}</ul>${offline() ? '<p class="soft">Some things are saved on this phone and will be sent when you are back online.</p>' : ''}<div>${btn('close', 'Close', 'alt')}</div>`;
 }
 export const BEAD = {r: 'blue', b: 'ink', s: 'white'};
 

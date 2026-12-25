@@ -13,6 +13,9 @@ Plain HTML, CSS and JavaScript with no build step.
 | `index.html`, `app.css` | The page and its look |
 | `js/app.js` | Puts the screens on the page and handles every tap |
 | `js/screens.js` | What each screen says |
+| `js/private.js` | Private goals: a page for one person alone, which never sends anything to anyone else |
+| `js/claude.js` | Showing the other one what you made and learned with Claude |
+| `js/guide.js` | The guide, and the card that says what is new |
 | `js/scenes.js` | The beads, the turning objects, the cards |
 | `js/store.js` | Keeps a copy on the phone and stays in step with the database |
 | `js/keys.js` | Passwords and locks |

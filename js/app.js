@@ -2,14 +2,17 @@
 import * as St from './store.js';
 import {S, me, pair, other, name, put, drop, keep, get, notes, save, sync, live} from './store.js';
 import * as V from './screens.js';
+import * as P from './private.js';
+import * as M from './claude.js';
+import * as G from './guide.js';
 import {$, $$, esc, ksh, toNum, did, of, C} from './screens.js';
 import {strand, spinner, deck, fling, rain, still} from './scenes.js';
 import {readSms} from './sms.js';
 import {uid} from './keys.js';
 
-const VIEW = {us: V.us, need: V.need, money: V.money, proj: V.proj};
-const NAV = {us: ['Us', 'bead-red'], need: ['I need', 'n-mug'], proj: ['Projects', 'n-stairs'], money: ['Money', 'n-coins']};
-const ui = () => S.ui, tabs = () => ['us', 'need', 'proj', ...(pair() === 'b' ? ['money'] : [])];
+const VIEW = {us: V.us, need: V.need, money: V.money, proj: V.proj, priv: P.priv};
+const NAV = {us: ['Us', 'bead-red'], need: ['I need', 'n-mug'], proj: ['Projects', 'n-stairs'], money: ['Money', 'n-coins'], priv: ['Private goals', 'n-diary']};
+const ui = () => S.ui, tabs = () => ['us', 'need', 'proj', ...(pair() === 'b' ? ['money'] : []), 'priv'];
 const tab = () => tabs().includes(ui().tab) ? ui().tab : 'us';
 let gate = null, shown = '', stale = false, undo = null, toastT = 0;
 
@@ -19,40 +22,58 @@ const val = i => (ui().d?.[did(i)] || '').trim(), clear = (...i) => i.forEach(x 
 const set = (i, v) => { (ui().d ||= {})[did(i)] = v; };
 const miss = (i, t) => { toast(t); $(did(i))?.focus(); };
 const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'checkbox';
+const focus = i => setTimeout(() => $(did(i))?.focus()), smooth = () => still.matches ? 'auto' : 'smooth', top = () => { if (innerWidth < 980) scrollTo({top: 0, behavior: smooth()}); else $('sheet').scrollTo({top: 0, behavior: smooth()}); };
 const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } };
 
 /* ---------- what is waiting for me ---------- */
 function dot(t) {
   const m = me(), o = other(), news = (k, by = o) => of(k).some(x => x.by === by && x.at > (ui().saw?.[pair() + t] || 0));
+  if (t === 'priv') return false;
   if (t === 'us') { const r = of('round').at(-1); return !!r && !of('answer').some(a => a.to === r.id && a.by === m); }
   if (t === 'need') { const n = of('need').filter(x => x.by === o && !x.done).at(-1); return !!n && !of('heard').some(h => h.to === n.id && h.w); }
-  if (t === 'proj') return news('idea') || news('reply') || news(m === 'r' ? 'pj' : 'cheer') || (m !== 'r' && V.urgent().length > 0);
+  if (t === 'proj') return V.freshAny() || (m !== 'r' && V.urgent().length > 0);
   if (m === 'r') return of('ask').some(a => !of('say').some(s => s.to === a.id)) || news('sum') || news('deal');
   return news('say') || news('thanks') || news('deal') || news('paid');
 }
 
 /* ---------- drawing ---------- */
-function ground(f) { document.body.dataset.f = f; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--f').trim(); }
+function ground(f, flat) {
+  const b = document.body, c = getComputedStyle(b), v = n => c.getPropertyValue(n).trim(); b.dataset.f = f;
+  document.querySelector('meta[name=theme-color]').content = v('--f'); b.classList.toggle('deep', /^#f/i.test(v('--t'))); b.classList.toggle('flat', !!flat);
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change', () => ground(document.body.dataset.f, document.body.classList.contains('flat')));
 export function draw(top) {
   document.body.classList.toggle('demo', live.demo);
   if (gate) return drawGate();
   if (!S.content) { document.body.dataset.f = 'sun'; $('top').innerHTML = $('nav').innerHTML = $('sheet').innerHTML = ''; $('hero').innerHTML = `<h1>${St.state.online ? 'Opening...' : 'No connection yet'}</h1><p class="sub">${St.state.online ? '' : 'Connect once, and after that the app also works offline.'}</p>`; shown = ''; return; }
-  V.look(); const t = tab(), m = me(), p = pair(), sheet = $('sheet'), focus = document.activeElement?.id, y = sheet.scrollTop;
+  colours(); V.look(); document.body.classList.toggle('guide', G.on()); if (G.on()) return drawGuide(top);
+  const t = tab(), m = me(), p = pair(), sheet = $('sheet'), focus = document.activeElement?.id, y = sheet.scrollTop, objs = $$('.objs').map(x => x.scrollLeft);
   const inbox = of('need').filter(x => x.by === other() && !x.done).at(-1);
   if (inbox && (t === 'us' || t === 'need') && !document.hidden && !of('heard').some(h => h.to === inbox.id)) { put('heard', {to: inbox.id}); V.look(); }
-  const [f, key, html, at] = V.hero(t), k = [m, p, t, key].join();
-  ground(f);
-  $('top').innerHTML = `<button type="button" class="me" data-a="acct:open" aria-label="${esc(name(m))}, your account"><img src="img/bead-${V.BEAD[m]}.webp" alt="">${esc(name(m))}</button>` + (m === 'r' ? `<div id="pair" role="group" aria-label="Who you are with">${['b', 's'].map(x => `<button type="button" id="w-${x}" data-a="with:${x}" aria-pressed="${p === x}">${esc(name(x))}${p !== x && waiting(x) ? '<em aria-label="Something new"></em>' : ''}</button>`).join('')}</div>` : '') + (St.state.online ? '' : '<span class="off">Offline</span>');
+  const [f, key, html, at] = t === 'priv' ? P.hero() : V.hero(t), k = [m, p, t, key].join();
+  ground(f, t === 'us');
+  $('top').innerHTML = `<button type="button" class="me" data-a="acct:open" aria-label="${esc(name(m))}, your account"><img src="img/bead-${V.BEAD[m]}.webp" alt="">${esc(name(m))}</button>` + (ui().visit ? '<button type="button" class="x" data-a="gresume">Back to the guide</button>' : t === 'priv' ? '<span class="only"><img src="img/lock.webp" alt="">Only you</span>' : m === 'r' ? `<div id="pair" role="group" aria-label="Who you are with">${['b', 's'].map(x => `<button type="button" id="w-${x}" data-a="with:${x}" aria-pressed="${p === x}">${esc(name(x))}${p !== x && waiting(x) ? '<em aria-label="Something new"></em>' : ''}</button>`).join('')}</div>` : '') + (St.state.online ? '' : '<span class="off">Offline</span>');
   V.look();
   if (k !== shown) { $('hero').innerHTML = html; shown = k; if (t === 'us') beads(); if (t === 'money') spinner($('spin'), V.goal().g); }
   if (at) $$('.ob', $('hero')).forEach((e, i, a) => { const v = at[Object.keys(V.KINDS)[a.length - 1 - i]]; ['--x', '--y', '--s', '--d'].forEach((n, j) => e.style.setProperty(n, v[j])); e.style.zIndex = v[2]; });
-  if (t === 'money') paint();
+  if (t === 'money') paint(); if (t === 'priv') P.touch();
   sheet.className = t === 'us' ? '' : 'lift'; sheet.innerHTML = VIEW[t]();
   $('nav').innerHTML = tabs().map(x => `<button type="button" id="t-${x}" data-a="tab:${x}"${x === t ? ' aria-current="page"' : ''}><img src="img/${x === 'proj' && p === 's' ? 'n-signpost' : NAV[x][1]}.webp" alt="">${x !== t && dot(x) ? '<em role="img" aria-label="Something new"></em>' : ''}${NAV[x][0]}</button>`).join('');
-  sheet.scrollTop = top ? 0 : y; if (top) scrollTo(0, 0);
+  sheet.scrollTop = top === 1 ? 0 : y; if (top === 1) scrollTo(0, 0); else $$('.objs').forEach((x, i) => { x.scrollLeft = objs[i] ?? 0; });
   if (focus) $(focus)?.focus({preventScroll: true});
   const on = $$('.tabs [aria-pressed=true]').at(-1); if (on && on.offsetLeft > innerWidth * .6) on.parentElement.scrollLeft = on.offsetLeft - 60;
-  $('log')?.scrollTo(0, 1e6); deck(judge); if (t !== 'us') (ui().saw ||= {})[p + t] = V.latest(); save();
+  $('log')?.scrollTo(0, 1e6); deck(judge); if (t === 'proj') { if (!V.opened()) (ui().saw ||= {})[p + 'u-' + V.sub()] = V.latest(); } else if (t !== 'us') (ui().saw ||= {})[p + t] = V.latest(); save();
+}
+function drawGuide(top) {
+  const g = G.view(), turned = shown !== g.key; ground(g.tone);
+  $('top').innerHTML = `<span class="me">${g.name}</span><button type="button" class="x" data-a="gclose">Close</button>`;
+  if (turned) { $('hero').innerHTML = g.hero; shown = g.key; }
+  $('sheet').className = 'lift' + (turned ? ' turn' : ''); $('sheet').innerHTML = g.sheet; $('nav').innerHTML = g.nav;
+  if (top) { $('sheet').scrollTop = 0; scrollTo(0, 0); $('g-h').focus({preventScroll: true}); } save();
+}
+// the colours this person asked for, unless this phone has picked its own
+function colours() {
+  const l = C(me()).look || ''; try { if ((localStorage.getItem('bigbro.look0') || '') === l) return; if (l) localStorage.setItem('bigbro.look0', l); else localStorage.removeItem('bigbro.look0'); if (!localStorage.getItem('bigbro.look')) document.documentElement.dataset.look = l || 'sunny'; } catch {}
 }
 function waiting(x) { const was = ui().w; ui().w = x; V.look(); const any = tabs().some(dot); ui().w = was; V.look(); return any; }
 function refresh() { if (gate ? !S.sess?.dead : false) return; if (S.sess?.dead && !gate) gate = {}; if (typing() || $('dlg').open || document.querySelector('.drag')) { stale = true; return; } stale = false; draw(); }
@@ -78,6 +99,8 @@ const EASY = /^(.)\1+$|^(0?123456789?0?|password\d*|qwerty\w*|11111111|abcd1234|
 const SAY = {wrong: 'That name and password don\'t match. Check both and try again.', wait: 'Too many tries. Wait 15 minutes, then try again.', net: 'No connection. Check your internet and try again.', easy: 'That one is too easy to guess. Try three odd words together.'};
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, err = f.querySelector('.err'), b = f.querySelector('.go'), label = b.textContent, v = n => f.elements[n]?.value || '';
+  if (f.dataset.f === 'open') { const r = await P.tryCode(v('code').trim()); if (!r) return draw(1); err.textContent = r; f.elements.code.value = ''; return f.elements.code.focus(); }
+  if (f.dataset.f === 'code') { if (!await P.setCode(v('code').trim())) { err.textContent = 'Use 4 to 8 numbers.'; return; } $('dlg').close(); toast('This page now asks for your code'); return draw(); }
   if (b.disabled) return; err.textContent = ''; b.disabled = true; b.textContent = 'One moment...'; let r;
   try {
     if (f.dataset.f === 'in') r = await St.signIn(v('name').trim(), v('pw'));
@@ -105,15 +128,21 @@ function startProject(v) { const id = uid(); keep('pj:' + id, {d: [], q: [], at:
 function remove(kind, id) { const x = of(kind).find(i => i.id === id); if (!x) return; const {id: _, kind: k, by, at, wait, ...body} = x; drop(kind, id); toast('Removed', () => put(kind, body, id)); }
 
 const DO = {
-  tab(v) { ui().tab = v; ui().open = ''; ui().path = []; return 1; },
+  tab(v) { const now = v === 'proj' && tab() !== v && V.freshSub(); ui().tab = v; ui().open = ''; ui().path = []; ui().visit = 0; if (now) ui().sub = now; return 1; },
   go(v) { const [t, s] = v.split(','); ui().tab = t; ui().sub = s; ui().open = ''; return 1; },
   sub(v) { ui().sub = v; ui().open = ''; ui().all = 0; },
   open(v) {
     const y = innerWidth < 980 ? scrollY : $('sheet').scrollTop, was = ui().open;
-    if (v) { (ui().path ||= []).push([was || '', y]); ui().open = v; if (v.startsWith('now,')) keep('saw:' + v.slice(4), 1); if (v.startsWith('pj,')) set('why' + v.slice(3), project(v.slice(3))?.w || ''); return 1; }
+    if (v) { (ui().path ||= []).push([was || '', y]); ui().open = v; if (v.startsWith('now,')) keep('saw:' + v.slice(4), 1); if (v.startsWith('pj,')) set('why' + v.slice(3), project(v.slice(3))?.w || ''); if (tab() === 'priv') fillPrivate(P.found()); return 1; }
     const [to, at] = (ui().path || []).pop() || ['', 0]; ui().open = to; setTimeout(() => innerWidth < 980 ? scrollTo(0, at) : $('sheet').scrollTop = at);
   },
-  with(v) { ui().w = v; ui().open = ''; ui().kind = ''; return 1; },
+  with(v) { ui().w = v; ui().open = ''; ui().kind = ''; ui().mnew = 0; ui().medit = ''; return 1; },
+
+  guide(w) { w ||= me(); ui().visit = 0; ui().guide = {w, i: ui().gi?.[w] || 0}; $('dlg').close(); return 1; },
+  gnext() { const g = ui().guide; g.i = G.at() + 1; (ui().gi ||= {})[g.w] = g.i; if (g.i >= G.pages().length - 1 && g.w === me()) keep('saw:guide', 1); return 1; },
+  gback() { const g = ui().guide; g.i = Math.max(0, G.at() - 1); (ui().gi ||= {})[g.w] = g.i; return 1; },
+  gclose() { ui().guide = null; return 1; }, gdone() { (ui().gi ||= {})[ui().guide.w] = 0; ui().guide = null; return 1; }, gshow(a) { const last = G.at() >= G.pages().length - 1; ui().guide = null; const r = run(a); ui().visit = last ? 0 : 1; return r; }, gresume() { return DO.guide(me()); },
+  news(i) { const n = G.fresh(); if (!n) return; keep(`saw:${n.id}:${i}`, 1); stale = true; return run(n.l[i][0]); }, hide_news() { const n = G.fresh(); if (n) keep('saw:' + n.id, 1); },
 
   answer() { const t = val('ans'), r = of('round').at(-1), a = of('answer').find(x => x.to === r.id && x.by === me()); if (!t) return miss('ans', 'Write an answer first'); const theirs = of('answer').some(x => x.to === r.id && x.by !== me()); put('answer', {to: r.id, t}, a?.id); clear('ans'); ui().skip = 0; toast(theirs ? 'Both answers are open' : 'Shared'); return 1; },
   ask(v) { put('round', {q: v}); ui().skip = 0; ui().more = 0; clear('q', 'ans'); toast('New question for both of you'); return 1; },
@@ -175,21 +204,31 @@ const DO = {
   async copylink(p) { toast(await copy(ui().link[p].url) ? 'Copied. Paste it to ' + name(p) + '.' : 'Copying didn\'t work'); return 0; },
   async family(p) { if (await invite(p)) { ui().w = p; $('dlg').close(); ui().acct = ''; const l = ui().link[p]; $('dlg').firstElementChild.innerHTML = `<h2 id="dlg-h">${esc(name(p))}'s link</h2><p>It works once and lasts 14 days. Don't open it yourself.</p><p class="code">${esc(l.url)}</p><div class="row"><a class="go" href="https://wa.me/?text=${encodeURIComponent('Here is your own way into our app. It works once, so open it on your phone: ' + l.url)}" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="alt" data-a="copylink:${p}">Copy the link</button></div><div><button type="button" class="link" data-a="acct:">Back</button></div>`; $('dlg').showModal(); } return 0; },
   acct(v) { ui().acct = v === 'open' ? '' : v; dialog(); return 0; },
-  look(v) { document.documentElement.dataset.look = v; try { localStorage.setItem('bigbro.look', v); } catch {} ground(document.body.dataset.f); stale = true; dialog(); return 0; }, install() { ui().acct = 'home'; dialog(); return 0; },
+  look(v) { document.documentElement.dataset.look = v; try { localStorage.setItem('bigbro.look', v); } catch {} ground(document.body.dataset.f, document.body.classList.contains('flat')); stale = true; ui().acct = 'look'; dialog(); return 0; }, install() { ui().acct = 'home'; dialog(); return 0; },
   async doinstall() { const p = live.prompt; live.prompt = null; p?.prompt(); await p?.userChoice; $('dlg').close(); return 0; }, close() { $('dlg').close(); return 0; },
   async out() { const r = await St.signOut(DO.sure); if (r === 'unsent') { DO.sure = true; toast('Some things haven\'t been sent yet. Tap again to sign out and lose them.'); return 0; } DO.sure = false; $('dlg').close(); gate = {}; draw(1); return 0; },
   stay() { gate = null; draw(1); return 0; }, retry() { location.reload(); return 0; },
   async here() { if (await St.signOut()) { toast('Some things haven\'t been sent yet. Connect first, then try again.'); return 0; } gate = {code: gate.code, info: gate.info}; draw(1); return 0; }
 };
 
+const kit = {v: val, set, clear, miss, toast, ui, rain, put, copy, focus, top}, {fill: fillPrivate, ...forPrivate} = P.acts({...kit, put: undefined});
+Object.assign(DO, forPrivate, M.acts(kit));
+const run = s => { const i = s.indexOf(':'); return DO[i < 0 ? s : s.slice(0, i)]?.(i < 0 ? '' : s.slice(i + 1)); };
+
 /* ---------- listening ---------- */
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const s = b.dataset.a, i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), v = i < 0 ? '' : s.slice(i + 1);
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
   if (a === 'undo') { const u = undo; undo = null; $('toast').textContent = ''; u?.(); return draw(); }
-  if (!DO[a]) return; const r = await DO[a](v); if (r === 0) return; draw(r);
+  if (!DO[a.split(':')[0]]) return; const r = await run(a); if (r === 0) return; if (r === 2) shown = ''; draw(r);
 });
-document.addEventListener('input', e => { const t = e.target; if (t.dataset.show !== undefined) { $$('input[name=pw]', t.form).forEach(x => { x.type = t.checked ? 'text' : 'password'; }); return; } if (t.id && !gate && S.sess) { (ui().d ||= {})[t.id] = t.value; save(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.add input')) e.target.nextElementSibling.click(); });
+document.addEventListener('input', e => { const t = e.target; if (t.dataset.show !== undefined) { $$('input[name=pw]', t.form).forEach(x => { x.type = t.checked ? 'text' : 'password'; }); return; } if (t.id === 'p_find') return find(t.value); if (t.id && !gate && S.sess) { (ui().d ||= {})[t.id] = t.value; save(); } if (t.id === 'p_sn') suggest('p_so', t.value, 'pig'); if (t.id === 'p_an') suggest('p_ao', t.value, 'flag'); });
+// private notes: only the ones with this word stay in the list
+function find(w) { const q = w.trim().toLowerCase(); let n = 0; $$('.jots li').forEach(l => { const hit = l.textContent.toLowerCase().includes(q); l.hidden = !hit; if (hit) n++; }); const none = document.querySelector('.none'); if (none) none.hidden = n > 0; }
+// a picture that fits the name, until one is picked by hand
+function suggest(f, name, first) { if (ui().d?.[f]) return; const o = P.guess(name, P.objects(f)) || first; $$('.objs button').forEach(b => { const on = b.dataset.a === `pobj:${f},${o}`; if (on && b.getAttribute('aria-pressed') !== 'true') b.parentElement.scrollTo({left: b.offsetLeft - b.parentElement.clientWidth / 2 + 38, behavior: smooth()}); b.setAttribute('aria-pressed', on); }); }
+let swipe = null; document.addEventListener('touchstart', e => { swipe = G.on() && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
+document.addEventListener('touchend', e => { if (!swipe || !G.on()) return; const t = e.changedTouches[0], x = t.clientX - swipe[0], y = t.clientY - swipe[1]; swipe = null; if (Math.abs(x) < 70 || Math.abs(y) > 50) return; if (x < 0 && G.at() < G.pages().length - 1) { DO.gnext(); draw(1); } if (x > 0 && G.at() > 0) { DO.gback(); draw(1); } }, {passive: true});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.add input')) e.target.nextElementSibling.click(); if (G.on() && !$('dlg').open && /^Arrow(Left|Right)$/.test(e.key)) $('nav')[e.key === 'ArrowRight' ? 'lastElementChild' : 'firstElementChild'].click(); });
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || still.matches) return; const h = $('hero').style; h.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3) * 2); h.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3) * 2); }, {passive: true});
 addEventListener('scroll', () => { if (!still.matches && innerWidth < 980) $('hero').style.setProperty('--my', Math.min(.8, scrollY / 300).toFixed(2)); }, {passive: true});
 
@@ -216,6 +255,7 @@ async function boot() {
   try { if (code) sessionStorage.setItem('bb-link', code); else code = sessionStorage.getItem('bb-link'); } catch {}
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   const inside = S.sess && !S.sess.dead; if (!inside) gate = {};
+  if (ui().tab === 'priv') { ui().tab = 'us'; ui().open = ''; ui().path = []; } ui().guide = null; ui().visit = 0; // never opens by itself on the private page
   if (code) {
     if (!inside) { gate = {wait: 1}; draw(1); }
     let info; try { info = await St.linkInfo(code); } catch { info = {error: 'net'}; }
@@ -224,7 +264,7 @@ async function boot() {
   }
   draw(1); await sync(); if (!gate) refresh();
   setInterval(() => { if (!document.hidden) sync(); }, 45000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); return swap(); } if (!gate) { sync(); fresher(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); P.away(true); return swap(); } if (P.away(false) && !gate && tab() === 'priv') draw(1); if (!gate) { sync(); fresher(); } });
   addEventListener('online', () => sync());
   install?.();
 }

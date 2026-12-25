@@ -24,7 +24,7 @@ export const useRpc = f => { rpc = f; };
 
 export function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} }
 export function load() { try { const o = JSON.parse(localStorage.getItem(LS)); if (o) S = {...fresh(), ...o}; } catch {} return S; }
-export function wipe() { S = fresh(); try { localStorage.removeItem(LS); } catch {} }
+export function wipe() { S = fresh(); try { for (const k of [LS, 'bigbro.code', 'bigbro.look0']) localStorage.removeItem(k); } catch {} }
 
 /* who is here */
 export const me = () => S.sess?.id;
