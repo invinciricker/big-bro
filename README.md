@@ -1,32 +1,16 @@
-# Big bro
+# This app moved: it is called Us now
 
-A small private app for one family: a weekly question, a way to say what you need, projects, and savings goals.
+**The app lives in [invinciricker/us](https://github.com/invinciricker/us)**, and its address is https://invinciricker.github.io/us/. It is the same app and the same project, with the same data and the same accounts. Only the name, the icon and the address are new (26 December 2026).
 
-This repository holds only the app itself. Nothing personal is in it. Names, questions, ideas and everything people write live in a private database and only reach a phone after signing in. Private notes are locked on the phone with a key that only that person's password opens.
-
-## How it is made
-
-Plain HTML, CSS and JavaScript with no build step.
+Please don't change the app here: nothing in this repository is shown to anyone any more, except four small files that lead to the new address.
 
 | File | What it does |
 | --- | --- |
-| `index.html`, `app.css` | The page and its look |
-| `js/app.js` | Puts the screens on the page and handles every tap |
-| `js/screens.js` | What each screen says |
-| `js/private.js` | Private goals: a page for one person alone, which never sends anything to anyone else |
-| `js/claude.js` | Showing the other one what you made and learned with Claude |
-| `js/both.js` | What both are up to, side by side, with a place to write back. The address with `#both` at the end opens it. The words about the big one's projects are put there by `bigbro.show_work` in the database, a few at most, and a change to them never shows as something new |
-| `js/guide.js` | The guide, and the card that says what is new |
-| `js/scenes.js` | The beads, the turning objects, the cards |
-| `js/store.js` | Keeps a copy on the phone and stays in step with the database |
-| `js/keys.js` | Passwords and locks |
-| `js/look.js` | Opens the app in the colours this phone chose |
-| `sw.js` | Lets the app open without a connection, and brings new versions |
+| `index.html` | Sends a browser page on to the new address, with whatever is behind the `#` (a sign-in link, or the page for two) |
+| `sw.js` | Keeps phones working that have the app on their home screen since it was here: they run the new address's code and get every new version |
+| `manifest.webmanifest` | Gives the icon on those home screens its new name and picture |
+| `README.md` | This page |
 
-## Changing it
+The other files are the app as it was on 26 December 2026. They stay for a phone that is halfway through the change, and the history of this repository holds every version until then.
 
-1. Change the files.
-2. Run `node stamp.mjs`. It gives `sw.js` a new version, and that is how every phone knows to update.
-3. Push to `main`. Phones pick up the new version by themselves the next time the app is opened.
-
-A changed picture needs a new file name, because phones keep the pictures they already have.
+Nothing changed for whoever writes to the database: the schema is still called `bigbro`, and `bigbro.show_work` works as before.
