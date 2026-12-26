@@ -5,6 +5,7 @@ import * as V from './screens.js';
 import * as P from './private.js';
 import * as M from './claude.js';
 import * as G from './guide.js';
+import * as B from './both.js';
 import {$, $$, esc, ksh, toNum, did, of, C} from './screens.js';
 import {strand, spinner, deck, fling, rain, still} from './scenes.js';
 import {readSms} from './sms.js';
@@ -31,7 +32,7 @@ function dot(t) {
   if (t === 'priv') return false;
   if (t === 'us') { const r = of('round').at(-1); return !!r && !of('answer').some(a => a.to === r.id && a.by === m); }
   if (t === 'need') { const n = of('need').filter(x => x.by === o && !x.done).at(-1); return !!n && !of('heard').some(h => h.to === n.id && h.w); }
-  if (t === 'proj') return V.freshAny() || (m !== 'r' && V.urgent().length > 0);
+  if (t === 'proj') return V.freshAny(); // a closing date is not a reason for a dot
   if (m === 'r') return of('ask').some(a => !of('say').some(s => s.to === a.id)) || news('sum') || news('deal');
   return news('say') || news('thanks') || news('deal') || news('paid');
 }
@@ -109,7 +110,7 @@ document.addEventListener('submit', async e => {
   } catch (x) { console.info(x.message); r = 'net'; }
   if (r) { b.disabled = false; b.textContent = label; if (f.dataset.f === 'pw' && r === 'wrong') err.textContent = 'The first password isn\'t right.'; else if (SAY[r]) err.textContent = SAY[r]; else { gate = {info: {error: r}}; draw(); } return; }
   if (f.dataset.f === 'pw') { ui().acct = ''; $('dlg').close(); return toast('Your password is changed'); }
-  forget(); gate = null; ui().tab = 'us'; draw(1); navigator.storage?.persist?.(); if (f.dataset.f === 'join' && S.content) rain(20);
+  forget(); gate = null; ui().tab = 'us'; land(); draw(1); navigator.storage?.persist?.(); if (f.dataset.f === 'join' && S.content) rain(20);
 });
 
 /* ---------- account ---------- */
@@ -133,7 +134,7 @@ const DO = {
   sub(v) { ui().sub = v; ui().open = ''; ui().all = 0; },
   open(v) {
     const y = innerWidth < 980 ? scrollY : $('sheet').scrollTop, was = ui().open;
-    if (v) { (ui().path ||= []).push([was || '', y]); ui().open = v; if (v.startsWith('now,')) keep('saw:' + v.slice(4), 1); if (v.startsWith('pj,')) set('why' + v.slice(3), project(v.slice(3))?.w || ''); if (tab() === 'priv') fillPrivate(P.found()); return 1; }
+    if (v) { (ui().path ||= []).push([was || '', y]); ui().open = v; if (v.startsWith('now,')) keep('saw:' + v.slice(4), 1); if (v.startsWith('work,')) B.read(v.slice(5)); if (v.startsWith('pj,')) set('why' + v.slice(3), project(v.slice(3))?.w || ''); if (tab() === 'priv') fillPrivate(P.found()); return 1; }
     const [to, at] = (ui().path || []).pop() || ['', 0]; ui().open = to; setTimeout(() => innerWidth < 980 ? scrollTo(0, at) : $('sheet').scrollTop = at);
   },
   with(v) { ui().w = v; ui().open = ''; ui().kind = ''; ui().mnew = 0; ui().medit = ''; return 1; },
@@ -171,7 +172,7 @@ const DO = {
   kg() { const n = toNum(val('kg')); if (n < 30 || n > 250) return miss('kg', 'Enter your weight in kilos'); keep('set:kg', n); clear('kg'); }, nokg() { keep('set:kg'); },
   eat(v) { const i = v.lastIndexOf(','), n = v.slice(0, i), k = 'eat:' + V.iso(Date.now()), e = {...get(k)}; e[n] = Math.max(0, (e[n] || 0) + Number(v.slice(i + 1))); keep(k, e); notes('eat:').slice(0, -14).forEach(x => keep(x.key)); },
   o(v) { set('o', v); },
-  newpj() { if (!val('pn')) return miss('pn', 'Give it a name'); startProject({n: val('pn'), o: val('o') || V.OBJ[0], x: val('px')}); clear('pn', 'px', 'o'); return 1; },
+  newpj() { if (!val('pn')) return miss('pn', 'Give it a name'); startProject({n: val('pn'), o: val('o') || V.firstObj(), x: val('px')}); clear('pn', 'px', 'o'); return 1; },
   did() { const p = now(), old = {...p}; const next = p.q[0] || ''; saveProject({...p, d: [...p.d, p.x], x: next, q: p.q.slice(1)}); rain(next || p.d.length ? 9 : 14); toast(next ? 'One step higher' : 'Done. What is next?', () => saveProject(old)); return 1; },
   swap() { const p = now(); set('next', p.x); saveProject({...p, x: ''}); setTimeout(() => $(did('next'))?.focus()); },
   next() { if (!val('next')) return miss('next', 'Write one small step'); saveProject({...now(), x: val('next')}); clear('next'); },
@@ -180,7 +181,6 @@ const DO = {
   del() { const p = now(); if (p.open) drop('pj', p.id); keep('pj:' + p.id); ui().open = ''; toast('Removed', () => saveProject(p)); return 1; },
   idea() { if (!val('idea')) return miss('idea', 'Write a line first'); put('idea', {t: val('idea'), o: me() === 'r' ? 'bulb' : V.projects()[0]?.o || 'bulb'}); clear('idea'); toast('Sent to ' + name(other())); return 1; },
   reply(id) { if (!val('re' + id)) return miss('re' + id, 'Write something first'); put('reply', {to: id, t: val('re' + id)}); clear('re' + id); toast('Sent to ' + name(other())); },
-  doing() { const x = of('doing').find(i => i.by === 'r'); if (!val('dn')) return miss('dn', 'What is it called?'); put('doing', {n: val('dn'), ...(val('dt') ? {t: val('dt')} : {}), o: 'bulb'}, x?.id); clear('dn', 'dt'); toast(`${name(pair())} can see it`); },
   cheer(v) { const [to, n] = v.split(','), c = of('cheer').find(x => x.to === to); put('cheer', {to, n: +n}, c?.id); toast(`${name(pair())} will see it`); },
   th() { const T = C(pair()).think, i = (ui().ti || 0) % T.length; if (!val('th' + i)) return miss('th' + i, 'Write a line or two first'); keep('th:' + i, val('th' + i)); clear('th' + i); ui().ti = (i + 1) % T.length; toast('Kept, only for you'); },
   thn() { ui().ti = ((ui().ti || 0) + 1) % C(pair()).think.length; }, the(i) { ui().ti = +i; set('th' + i, get('th:' + i)); return 1; },
@@ -213,7 +213,7 @@ const DO = {
 };
 
 const kit = {v: val, set, clear, miss, toast, ui, rain, put, copy, focus, top}, {fill: fillPrivate, ...forPrivate} = P.acts({...kit, put: undefined});
-Object.assign(DO, forPrivate, M.acts(kit));
+Object.assign(DO, forPrivate, M.acts(kit), B.acts({...kit, drop, open: v => DO.open(v)}));
 const run = s => { const i = s.indexOf(':'); return DO[i < 0 ? s : s.slice(0, i)]?.(i < 0 ? '' : s.slice(i + 1)); };
 
 /* ---------- listening ---------- */
@@ -251,12 +251,16 @@ function fresher() { swap(); if (worker && Date.now() - looked > 36e5) { looked 
 
 /* ---------- start ---------- */
 function forget() { try { sessionStorage.removeItem('bb-link'); } catch {} }
+// a link can open the page for two: the app's address with #both at the end
+let aim = false; const land = () => { if (aim) { ui().tab = 'proj'; ui().sub = 'both'; ui().open = ''; ui().path = []; aim = false; } };
+addEventListener('hashchange', () => { if (location.hash !== '#both') return; aim = true; history.replaceState(null, '', location.pathname + location.search); if (!gate) { land(); draw(1); } });
 async function boot() {
   St.load(); const install = updates(); let code = location.hash.match(/join=([\w-]{8,40})/)?.[1];
   try { if (code) sessionStorage.setItem('bb-link', code); else code = sessionStorage.getItem('bb-link'); } catch {}
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  aim = location.hash === '#both'; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   const inside = S.sess && !S.sess.dead; if (!inside) gate = {};
   if (ui().tab === 'priv') { ui().tab = 'us'; ui().open = ''; ui().path = []; } ui().guide = null; ui().visit = 0; // never opens by itself on the private page
+  if (inside && !code) land();
   if (code) {
     if (!inside) { gate = {wait: 1}; draw(1); }
     let info; try { info = await St.linkInfo(code); } catch { info = {error: 'net'}; }

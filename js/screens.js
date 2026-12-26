@@ -2,6 +2,7 @@
 import {S, me, pair, other, name, all, get, notes, state, live} from './store.js';
 import * as Made from './claude.js';
 import * as G from './guide.js';
+import * as Both from './both.js';
 import {codeForm} from './private.js';
 
 export const $ = i => document.getElementById(i);
@@ -11,10 +12,12 @@ export const nb = s => esc(s).replaceAll('M-Pesa', 'M-\u2060Pesa');
 export const ksh = n => 'KSh ' + Number(n || 0).toLocaleString('en-US');
 export const toNum = v => Math.round(Number(String(v || '').replace(/[^\d.]/g, ''))) || 0;
 export const HEX = {pink: 'var(--pink)', mint: 'var(--mint)', aqua: 'var(--aqua)', sun: 'var(--sun)', lilac: 'var(--lilac)', cream: 'var(--cream)'};
-const TONE = {dumbbell: 'pink', controller: 'mint', spool: 'aqua', plant: 'sun', stall: 'lilac', mic: 'mint', lens: 'pink', books: 'sun', plaster: 'aqua', bulb: 'lilac', 'goal-laptop': 'pink', compass: 'mint', umbrella: 'sun', drone: 'aqua', mapin: 'sun', panel: 'pink', honey: 'aqua', clap: 'pink', cap: 'sun', hen: 'lilac', cup: 'pink', lock: 'sun', tap: 'sun', letter: 'aqua', palette: 'mint', coins: 'mint', signpost: 'sun', 'goal-phone': 'lilac', goat: 'sun', basket: 'aqua', moto: 'pink', bricks: 'mint', gate: 'sun', sack: 'lilac', bottle: 'pink', mug: 'aqua', handset: 'mint', stairs: 'sun', diary: 'lilac', pig: 'sun', plane: 'pink', flag: 'sun', house: 'aqua', gift: 'pink', chat: 'mint', 'goal-bike': 'mint'};
+const TONE = {dumbbell: 'pink', controller: 'mint', spool: 'aqua', plant: 'sun', stall: 'lilac', mic: 'mint', lens: 'pink', books: 'sun', plaster: 'aqua', bulb: 'lilac', 'goal-laptop': 'pink', compass: 'mint', umbrella: 'sun', drone: 'aqua', mapin: 'sun', panel: 'pink', honey: 'aqua', clap: 'pink', goban: 'pink', fish: 'aqua', wheel: 'sun', cap: 'sun', hen: 'lilac', cup: 'pink', lock: 'sun', tap: 'sun', letter: 'aqua', palette: 'mint', coins: 'mint', signpost: 'sun', 'goal-phone': 'lilac', goat: 'sun', basket: 'aqua', moto: 'pink', bricks: 'mint', gate: 'sun', sack: 'lilac', bottle: 'pink', mug: 'aqua', handset: 'mint', stairs: 'sun', diary: 'lilac', pig: 'sun', plane: 'pink', flag: 'sun', house: 'aqua', gift: 'pink', chat: 'mint', 'goal-bike': 'mint'};
 export const tone = o => TONE[o] || 'sun';
 export const hue = o => HEX[tone(o)], pic = o => `img/${/^[a-z-]+$/.test(o || '') ? o : 'bulb'}.webp`;
 export const OBJ = ['dumbbell', 'controller', 'spool', 'plant', 'stall', 'mic', 'lens', 'books', 'plaster', 'bulb', 'drone', 'mapin', 'panel', 'honey', 'clap', 'palette', 'basket', 'moto', 'goat', 'cup', 'hen', 'gate', 'bricks', 'sack', 'cap', 'tap'];
+// the picture a new project starts with
+export const firstObj = () => pair() === 's' ? 'palette' : OBJ[0];
 export const OBJN = {dumbbell: 'Dumbbell', controller: 'Game controller', spool: 'Thread', plant: 'Plant', stall: 'Market stall', mic: 'Microphone', lens: 'Magnifying glass', books: 'Books', plaster: 'Plaster', bulb: 'Light bulb', drone: 'Drone', mapin: 'Map', panel: 'Solar panel', honey: 'Honey', clap: 'Film', palette: 'Paint', cup: 'Cup', hen: 'Hen', cap: 'Graduation cap', tap: 'Water tap', basket: 'Basket', moto: 'Wheel', goat: 'Goat', gate: 'Gate', bricks: 'Bricks', sack: 'Sack', pig: 'Piggy bank', plane: 'Plane', house: 'House', gift: 'Gift', flag: 'Flag on a mountain', chat: 'Chat', coins: 'Coins', umbrella: 'Umbrella', 'goal-bike': 'Bicycle', 'goal-phone': 'Phone', 'goal-laptop': 'Laptop'};
 export const KINDS = {
   listen: ['Just listen', 'No fixing, no advice', 'mug', o => `Let ${o} talk. Ask what it was like, and keep your ideas for another day.`],
@@ -68,6 +71,7 @@ export function moments() {
   of('call').forEach(c => ev.push([c.at, 'You had a call']));
   of('idea').filter(i => i.by !== 'r').forEach(i => ev.push([i.at, R() ? `${name(p)} told you an idea` : `You told ${name('r')} an idea`]));
   of('made').forEach(i => ev.push([i.at, i.by === me() ? `You showed ${name(other())} what you made: ${i.n}` : `${name(i.by)} showed you: ${i.n}`]));
+  ev.push(...Both.beads());
   of('need').filter(n => n.done && of('heard').some(h => h.to === n.id && h.w)).forEach(n => ev.push([n.at, 'You were there for each other']));
   of('yes').forEach(y => ev.push([y.at, 'You agreed on the money']));
   for (const g of of('goal')) { let t = 0; for (const x of of('put').filter(i => i.g === g.g)) { t += x.n; if (t >= g.n) { ev.push([x.at, `${GOALS[g.g]?.[0] || 'A'} goal reached`]); break; } } }
@@ -114,7 +118,6 @@ const chose = () => { try { return !!(localStorage.getItem('bigbro.look') || loc
 const FIRST = () => {
   const p = pair(), a = [...(C(p).guide ? [['See what this app is for', !!get('saw:guide'), 'guide:']] : []), ['Answer the first question', of('answer').some(x => x.by === me()), 'tab:us'], ['Pick your colours', chose(), 'acct:look']];
   a.push(p === 's' ? ['Flip a few cards and keep the days you like', notes('card:').length > 2, 'go:proj,try'] : ['Look through the ideas and start one', notes('pj:').length > 0, 'go:proj,lib']);
-  a.push([`Tell ${name('r')} one thing you need`, of('need').some(x => x.by === me()) || of('idea').some(x => x.by === me()), 'tab:need']);
   if (!installed()) a.push(['Put the app on your home screen', false, 'install']);
   return a;
 };
@@ -135,11 +138,11 @@ function bigBro() {
 export function us() {
   const tones = [HEX.sun, HEX.aqua, HEX.pink, HEX.mint, HEX.lilac, HEX.cream], topics = of('topic'), old = of('round').filter(r => of('answer').filter(a => a.to === r.id && a.t).length > 1).slice(0, -1).reverse();
   const rules = of('rule'), hint = rules.length < 6 ? pick(C().rules || [], rules.length + pair(), 3) : [];
-  return G.news() + (joined() || !R() ? '' : `<section>${invite()}</section>`) + `<section>${joined() || of('answer').length ? '' : `<p class="soft">Answer first, and it will be waiting when ${them()} arrives.</p>`}${question()}</section>` + incoming() + start() +
+  return G.news() + (joined() || !R() ? '' : `<section>${invite()}</section>`) + `<section>${joined() || of('answer').length ? '' : `<p class="soft">Answer first, and it will be waiting when ${them()} arrives.</p>`}${question()}</section>` + incoming() + start() + Both.wrote() +
   `<section><h2>Next call</h2><ul class="li">${topics.map(c => `<li><span>${esc(c.t)}<small>${by(c.by)}</small></span>${c.by === me() ? btn('drop:topic,' + c.id, 'Remove', '', `aria-label="Remove ${esc(c.t)}"`) : ''}</li>`).join('') || '<li><span class="soft">Nothing to talk about yet. Add one thing each before you ring.</span></li>'}</ul>${adder('topic', 'Something to talk about', 'topic')}${topics.length < 3 ? fills('topic', pick(C().topics || [], today() + topics.length, 3)) : ''}<div>${btn('called', 'We had our call', 'alt')}</div></section>` + bigBro() +
   `<section><h2>Our rulebook</h2>${rules.length ? `<ul class="fan">${rules.map((r, i) => `<li style="background:${tones[i % 6]};--r:${[-2.5, 1.6, -1, 2.2][i % 4]}deg"><span class="xl">${i + 1}</span><p>${esc(r.t)}</p><small>${by(r.by)}</small></li>`).join('')}</ul>` : '<p class="soft">Rules life taught you, big or silly. Start with one of these, or write your own.</p>'}${adder('rule', 'A rule life taught you', 'rule')}${fills('rule', hint)}</section>` +
   (old.length ? `<section><details><summary>Look back at ${old.length} ${old.length === 1 ? 'question' : 'questions'}</summary>${old.map(r => `<div class="past"><h3>${esc(r.q)}</h3>${of('answer').filter(a => a.to === r.id).map(a => `<p><b>${by(a.by)}</b> ${esc(a.t)}</p>`).join('')}</div>`).join('')}</details></section>` : '') +
-  '<section><p class="soft">Every bead on the strand is something you did together. Tap one to see what it was. The white ones are waiting for you.</p></section>';
+  '<section><p class="soft">Every bead on the strand is something you did together. Tap one to see what it was. The white ones are still to come.</p></section>';
 }
 
 /* ---------- I need ---------- */
@@ -157,7 +160,6 @@ export const steps = n => { const c = [HEX.sun, '#fff3dc', 'var(--red)', HEX.pin
 export const pjCard = (o, t, line, foot, a, id = '') => `<button type="button" class="pj" ${id ? `id="${id}"` : ''} data-a="${a}" style="--c:${hue(o)}"><b class="xl">${t}</b><span>${line}</span>${foot ? `<em>${foot}</em>` : ''}<img src="${pic(o)}" alt="" loading="lazy"></button>`;
 const nows = () => (C(pair()).now || []).map(id => ({id, ...C().now?.[id]})).filter(x => x.t && (!x.d || x.d >= today())).sort((a, b) => (a.d && !a.from ? a.d : '9') < (b.d && !b.from ? b.d : '9') ? -1 : 1);
 const when = x => x.tag ? esc(x.tag) : x.from && x.from > today() ? 'Opens ' + fmt(noon(x.from)) : x.d ? (() => { const n = Math.round((noon(x.d) - noon(today())) / 864e5); return n < 1 ? 'Closes today' : n === 1 ? 'Closes tomorrow' : 'Closes ' + fmt(noon(x.d)); })() : 'Open now';
-export const urgent = () => nows().filter(x => x.d && (!x.from || x.from <= today()) && noon(x.d) - Date.now() < 30 * 864e5 && !get('saw:' + x.id));
 const openNow = () => { const n = nows(); return n.length ? `<section><h2>Open now</h2><p class="soft">${R() ? `What ${kid()} sees. Point one out if it fits.` : 'Real things you can use or apply for.'}</p><ul class="nows">${n.map(x => `<li><button type="button" id="n-${x.id}" data-a="open:now,${x.id}" style="--c:${hue(x.o)}"><img src="${pic(x.o)}" alt="" loading="lazy"><em>${when(x)}</em><b>${nb(x.t)}</b><span>${esc(x.w)}</span></button></li>`).join('')}</ul></section>` : ''; };
 const THEMES = ['making things', 'solving puzzles', 'looking after people', 'being heard', 'running things', 'working outdoors'];
 function library() {
@@ -194,13 +196,13 @@ function food() {
   return `<section><h2>Enough food to grow</h2><p>Muscle needs protein all day, not only after the gym. Studies stop finding extra muscle above about ${f.perkg} g for each kilo you weigh. Ordinary food counts.</p><div class="pn" style="--c:${HEX.mint}">${kg ? `<p class="xl big">${sum} of ${goal} g</p><div class="bar"><i style="--w:${Math.min(100, sum / goal * 100)}%"></i></div><ul class="eat">${f.list.map(([n, w, g]) => `<li><span><b>${esc(n)}</b><small>${esc(w)}, about ${g}&nbsp;g</small></span>${btn(`eat:${esc(n)},-1`, '&minus;', 'pm', `aria-label="One less: ${esc(n)}" ${eat[n] ? '' : 'disabled'}`)}<output>${eat[n] || 0}</output>${btn(`eat:${esc(n)},1`, '+', 'pm', `aria-label="One more: ${esc(n)}"`)}</li>`).join('')}</ul><p class="soft">It starts again every morning. ${btn('nokg', 'Change my weight', 'link')}</p>` : `${inp('kg', 'What do you weigh, in kilos?', NUM)}<div>${btn('kg', 'Show my number')}</div><p class="soft">Only you see this.</p>`}</div>${src ? links([src]) : ''}</section>`;
 }
 function list() {
-  const p = projects(), o = val('o') || OBJ[0], quick = (C(pair()).start || []).filter(x => lib(x[0]) && !p.some(y => y.l === x[0]));
+  const p = projects(), o = val('o') || firstObj(), quick = (C(pair()).start || []).filter(x => lib(x[0]) && !p.some(y => y.l === x[0]));
   return `<section>${p.map(x => pjCard(x.o, esc(x.n), esc(x.x || (x.q.length ? 'Choose your next step' : 'Set a next step')), (x.d.length ? x.d.length + (x.d.length === 1 ? ' step done. ' : ' steps done. ') : '') + (x.open ? `${big()} can see this` : 'Private'), 'open:pj,' + x.id, 'pj-' + x.id)).join('')}${quick.length ? `<h2>${p.length ? 'Start another one' : 'Start with one of these'}</h2><div class="picks">${quick.map(x => `<button type="button" class="pick" id="s-${x[0]}" data-a="open:lib,${x[0]}"><img src="${pic(lib(x[0]).o)}" alt="">${esc(x[1])}</button>`).join('')}</div><div>${btn('go:proj,' + (pair() === 's' ? 'try' : 'lib'), `See all ${(C(pair()).lib || []).length} paths`, 'alt')}</div>` : ''}</section>
-  <section><h2>Start something of your own</h2>${inp('pn', 'What do you want to call it?', 'maxlength="50"')}${fills('pn', C(pair()).own)}<div class="objs" role="group" aria-label="Pick an object">${OBJ.map(k => `<button type="button" data-a="o:${k}" aria-pressed="${k === o}" aria-label="${OBJN[k]}"><img src="${pic(k)}" alt="" loading="lazy"></button>`).join('')}</div>${inp('px', 'The smallest first step', 'maxlength="180"')}<div>${btn('newpj', 'Start it')}</div></section>`;
+  <section><h2>Start something of your own</h2>${inp('pn', 'What do you want to call it?', 'maxlength="50"')}${fills('pn', C(pair()).own)}<div class="objs" role="group" aria-label="Pick an object">${[firstObj(), ...OBJ.filter(k => k !== firstObj())].map(k => `<button type="button" data-a="o:${k}" aria-pressed="${k === o}" aria-label="${OBJN[k]}"><img src="${pic(k)}" alt="" loading="lazy"></button>`).join('')}</div>${inp('px', 'The smallest first step', 'maxlength="180"')}<div>${btn('newpj', 'Start it')}</div></section>`;
 }
 function detail(x) {
   const c = of('cheer').find(i => i.to === x.id), more = x.o === 'dumbbell' ? food() : '';
-  return `<div class="wrap"><div>${btn('open:', 'All my projects', 'link')}</div>${steps(x.d.length)}${c ? `<p class="tag">${big()} says well done</p>` : ''}<h2>Next step</h2>${x.x ? `<p style="font-size:20px;font-weight:650">${esc(x.x)}</p><div class="row">${btn('did', 'I did it')}${btn('swap', 'Change it', 'link')}</div>` : adder('next', 'The next small step', 'next', 'Set')}${x.q.length ? `<p class="soft">After that: ${esc(lc(x.q[0]))}</p>` : ''}${x.l && lib(x.l) ? `<div>${btn('open:lib,' + x.l, 'See the whole path', 'link')}</div>` : ''}</div>${more}
+  return `<div class="wrap"><div>${btn('open:', 'All my projects', 'link')}</div>${steps(x.d.length)}${c ? `<p class="tag">${big()} likes this</p>` : ''}<h2>Next step</h2>${x.x ? `<p style="font-size:20px;font-weight:650">${esc(x.x)}</p><div class="row">${btn('did', 'I did it')}${btn('swap', 'Change it', 'link')}</div>` : adder('next', 'The next small step', 'next', 'Set')}${x.q.length ? `<p class="soft">After that: ${esc(lc(x.q[0]))}</p>` : ''}${x.l && lib(x.l) ? `<div>${btn('open:lib,' + x.l, 'See the whole path', 'link')}</div>` : ''}</div>${more}
   ${x.d.length ? `<section><h2>Done so far</h2><ul class="li">${x.d.slice().reverse().map(d => `<li><span>${esc(d)}</span></li>`).join('')}</ul></section>` : ''}
   <section><h2>Why it matters to you</h2>${area('why' + x.id, 'In your own words', 2, '', 500)}<div>${btn('why', 'Save', 'alt')}</div></section>
   <section><h2>Who sees it</h2><p>${x.open ? `${big()} can see the name, your next step and what you have done. The rest stays with you.` : 'Only you. Nobody else can open it.'}</p><div class="row">${btn('share', x.open ? 'Make it private' : `Show it to ${big()}`, 'alt')}${btn('del', 'Remove this project', 'link')}</div></section>`;
@@ -208,12 +210,7 @@ function detail(x) {
 function ideas() {
   const list = of('idea').slice().reverse(), r = R();
   return `<section>${list.map(x => { const re = of('reply').filter(y => y.to === x.id), l = x.l && lib(x.l); return `${card(l ? l.o : x.o || 'bulb', x.by === me() ? 'Your idea' : them() + '\'s idea', `${l ? `<p>${btn('open:lib,' + x.l, esc(l.n), 'link')}</p>` : ''}<p style="font-weight:650">${esc(x.t)}</p>`)}${re.map(m => `<div class="bub${m.by === me() ? ' me' : ''}"><b>${by(m.by)}</b>${esc(m.t)}</div>`).join('')}${r && x.by !== 'r' && !re.some(m => m.by === 'r') ? '<p class="soft">Ask two questions before you give your opinion.</p>' : ''}${adder('re' + x.id, 'Write back', 'reply:' + x.id, 'Send', 'maxlength="900"')}${x.by === me() && !re.length ? `<div>${btn('drop:idea,' + x.id, 'Take it back', 'link')}</div>` : ''}`; }).join('') || `<h2>${r ? 'Nothing shared yet' : `Tell ${big()} an idea`}</h2><p class="soft">${r ? `${kid()} is thinking in private. An idea shows up here when ${kid()} sends one.` : `It can be half an idea. ${big()} sees only what you send.`}</p>`}</section>
-  <section><h2>${r ? 'Suggest something' : list.length ? 'Another idea' : 'What\'s on your mind?'}</h2>${area('idea', r ? 'An idea, not an instruction' : 'In your own words', 3, r ? 'Have you ever thought about...' : 'What if I...')}${r ? '' : fills('idea', C(pair()).tell)}<div>${btn('idea', 'Send to ' + them())}</div></section>` + doing();
-}
-function doing() {
-  const x = of('doing').find(i => i.by === 'r'), r = R();
-  if (!r) return x ? `<section><h2>What your big bro is building</h2>${card(x.o || 'bulb', esc(x.n), x.t ? `<p>${esc(x.t)}</p>` : '', HEX.lilac)}</section>` : '';
-  return `<section><h2>What you are building</h2><p class="soft">Show your own try-outs too, with the hard parts left in.</p>${x ? card(x.o || 'bulb', esc(x.n), x.t ? `<p>${esc(x.t)}</p>` : '', HEX.lilac) : ''}${inp('dn', 'Your project', 'maxlength="60"')}${area('dt', `What ${kid()} will read`, 2, '', 500)}<div>${btn('doing', x ? 'Update it' : 'Show it to ' + kid(), 'alt')}</div></section>`;
+  <section><h2>${r ? 'Suggest something' : list.length ? 'Another idea' : 'What\'s on your mind?'}</h2>${area('idea', r ? 'An idea, not an instruction' : 'In your own words', 3, r ? 'Have you ever thought about...' : 'What if I...')}${r ? '' : fills('idea', C(pair()).tell)}<div>${btn('idea', 'Send to ' + them())}</div></section>`;
 }
 export const thinkNotes = () => {
   const T = C(pair()).think || [], D = C().deck || [], p = projects(), a = notes('th:').filter(x => T[x.id]), {yes} = liked();
@@ -232,22 +229,18 @@ function think() {
   const i = (S.ui.ti || 0) % T.length, a = get('th:' + i), done = notes('th:').filter(x => T[x.id]);
   return `<div class="wrap"><div class="pn" style="--c:${HEX.sun}"><p class="xl" style="font-size:23px">${esc(T[i])}</p>${area('th' + i, 'Only you can read your answer', 4, '', 1500)}<div class="row">${btn('th', a ? 'Save changes' : 'Keep my answer')}${btn('thn', 'Another question', 'link')}</div></div>${done.length ? `<ul class="li">${done.map(x => `<li><span><small>${esc(T[x.id])}</small>${esc(x.v)}</span>${btn('the:' + x.id, 'Edit', '')}</li>`).join('')}</ul>` : ''}${helper()}</div>`;
 }
-function showing() {
-  const p = of('pj');
-  return `<section>${p.length ? `<h2>${kid()} is showing you</h2>` : `<h2>Nothing to see yet</h2><p class="soft">${kid()} chooses which projects to show you. Until then, they stay private.</p>`}${p.map(x => { const n = x.d?.length || 0, c = of('cheer').find(i => i.to === x.id); return `<div class="pj" style="--c:${hue(x.o)}"><b class="xl">${esc(x.n)}</b><span>${x.x ? 'Next: ' + esc(lc(x.x)) : ''}</span><em>${n ? 'Latest: ' + esc(lc(x.d.at(-1))) : 'Just started'}</em><img src="${pic(x.o)}" alt="">${n && (!c || c.n < n) ? `<div>${btn(`cheer:${x.id},${n}`, 'Say well done')}</div>` : c ? '<em>You said well done</em>' : ''}</div>`; }).join('')}</section>`;
-}
-const SUBS = {b: [['pj', 'My projects'], ['lib', 'Ideas'], ['made', 'With Claude'], ['think', 'Think'], ['ideas', 'Tell']], s: [['try', 'Explore'], ['pj', 'My projects'], ['made', 'With Claude'], ['think', 'Think'], ['ideas', 'Tell']], r: [['ideas', 'Ideas'], ['made', 'With Claude'], ['show', 'Projects'], ['paths', 'Paths']]};
+const SUBS = {b: [['both', 'Both of us'], ['pj', 'My projects'], ['lib', 'Ideas'], ['made', 'With Claude'], ['think', 'Think'], ['ideas', 'Tell']], s: [['both', 'Both of us'], ['pj', 'My projects'], ['made', 'With Claude'], ['ideas', 'Tell'], ['try', 'Explore'], ['think', 'Think']], r: [['both', 'Both of you'], ['ideas', 'Ideas'], ['made', 'With Claude'], ['paths', 'Paths']]};
 export const sub = () => { const l = SUBS[me()], u = S.ui.sub; return l.some(x => x[0] === u) ? u : l[0][0]; };
-export const opened = () => { const [k, id] = (S.ui.open || '').split(','); return k === 'lib' && lib(id) ? {k, id, x: lib(id)} : k === 'now' && C().now?.[id] ? {k, id, x: C().now[id]} : k === 'ask' ? (x => x ? {k, id, x} : null)(Made.tries()[id]) : k === 'pj' && !R() ? (x => x ? {k, id, x} : null)(projects().find(p => p.id === id)) : null; };
+export const opened = () => { const [k, id] = (S.ui.open || '').split(','); return k === 'lib' && lib(id) ? {k, id, x: lib(id)} : k === 'now' && C().now?.[id] ? {k, id, x: C().now[id]} : k === 'work' ? (x => x ? {k, id, x} : null)(of('work').find(i => i.id === id)) : k === 'ask' ? (x => x ? {k, id, x} : null)(Made.tries()[id]) : k === 'pj' && !R() ? (x => x ? {k, id, x} : null)(projects().find(p => p.id === id)) : null; };
 // something new in one part of Projects, until that part is opened
 export function fresh(u) {
   const saw = S.ui.saw || {}, t = saw[pair() + 'u-' + u] ?? saw[pair() + 'proj'] ?? 0, new_ = (k, on) => of(k).some(x => x.by !== me() && x.at > t && (!on || of(on).some(i => i.id === x.to)));
-  return {ideas: () => new_('idea') || new_('reply', 'idea'), made: () => new_('made') || new_('reply', 'made') || new_('cheer', 'made'), show: () => new_('pj'), pj: () => new_('cheer', 'pj')}[u]?.() || false;
+  return {ideas: () => new_('idea') || new_('reply', 'idea'), made: () => new_('made') || new_('reply', 'made') || new_('cheer', 'made'), both: () => Both.unread().length > 0 || (R() && new_('pj')), pj: () => new_('cheer', 'pj')}[u]?.() || false;
 }
 export const freshSub = () => (SUBS[me()].find(x => fresh(x[0])) || [''])[0], freshAny = () => !!freshSub();
 export function proj() {
-  const o = opened(), u = sub(); if (o) return {lib: () => path(o.id), now: () => chance(o.id), pj: () => detail(o.x), ask: () => Made.ask(o.id)}[o.k]();
-  return `<div class="wrap" style="padding-bottom:0"><div class="tabs" role="group" aria-label="Projects">${SUBS[me()].map(t => btn('sub:' + t[0], (t[1] === 'Tell' ? 'Tell ' + big() : t[1]) + (u !== t[0] && fresh(t[0]) ? '<em role="img" aria-label="Something new"></em>' : ''), '', `id="u-${t[0]}" aria-pressed="${u === t[0]}"`)).join('')}</div></div>` + {pj: list, think, ideas, made: Made.made, show: showing, try: () => explore() + openNow() + library() + people(), lib: () => openNow() + library() + (projects().some(p => p.o === 'dumbbell') ? '' : food()) + explore() + people(), paths: () => openNow() + library()}[u]();
+  const o = opened(), u = sub(); if (o) return {lib: () => path(o.id), now: () => chance(o.id), pj: () => detail(o.x), ask: () => Made.ask(o.id), work: () => Both.one(o.x)}[o.k]();
+  return `<div class="wrap" style="padding-bottom:0"><div class="tabs" role="group" aria-label="Projects">${SUBS[me()].map(t => btn('sub:' + t[0], (t[1] === 'Tell' ? 'Tell ' + big() : t[1]) + (u !== t[0] && fresh(t[0]) ? '<em role="img" aria-label="Something new"></em>' : ''), '', `id="u-${t[0]}" aria-pressed="${u === t[0]}"`)).join('')}</div></div>` + {pj: list, think, ideas, made: Made.made, both: Both.page, try: () => explore() + openNow() + library() + people(), lib: () => openNow() + library() + (projects().some(p => p.o === 'dumbbell') ? '' : food()) + explore() + people(), paths: () => openNow() + library()}[u]();
 }
 
 /* ---------- Money ---------- */
@@ -303,15 +296,15 @@ export function hero(tab) {
     return ['pink', 'n', `<h1>What do you need from ${r ? nick() : 'your big bro'}?</h1>` + pile(a.slice().reverse().map(([i, v]) => [v[2], ...at[i]])), at];
   }
   if (tab === 'money') { const g = goal(), G = GOALS[g.g]; return ['green', g.g, `<h1>${G[0]}</h1><p class="amt" id="amt"></p><div class="spin" id="spin" role="img" style="--z:${G[3]}" aria-label="${G[0]}, painted as far as you have saved"><i class="cy"></i><i class="pt"></i></div>`]; }
-  const o = opened(); if (o) { const x = o.x, h = o.k === 'now' ? x.t : x.n, s = o.k === 'lib' || o.k === 'ask' ? x.h : o.k === 'pj' ? x.w : ''; return [tone(x.o), S.ui.open, `<h1>${nb(h)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}` + pile([[x.o, 51, 48, 300, 12]])]; }
+  const o = opened(); if (o) { const x = o.x, h = o.k === 'now' ? x.t : x.n, s = o.k === 'lib' || o.k === 'ask' || o.k === 'work' ? x.h : o.k === 'pj' ? x.w : ''; return [tone(x.o), S.ui.open, `<h1>${nb(h)}</h1>${s ? `<p class="sub">${esc(o.k === 'work' ? Both.plain(s) : s)}</p>` : ''}` + pile([[x.o, 51, 48, 300, 12]])]; }
   const u = sub(), V = {
     pj: ['blue', p === 's' ? 'Your projects' : 'Build a life you\'re proud of', p === 's' ? [['stairs', 47, 45, 300, 6], ['palette', 85, 74, 150, 20], ['spool', 14, 80, 118, -16]] : [['stairs', 47, 45, 318, 6], ['controller', 85, 74, 152, 20], ['dumbbell', 14, 80, 128, -16]]],
     lib: ['blue', 'What could you build?', [['honey', 13, 74, 132, -14], ['mapin', 86, 66, 158, 16], ['drone', 47, 42, 330, 8], ['clap', 80, 20, 100, -8]]],
-    try: ['aqua', 'Find what you want to do', [['mic', 13, 38, 130, -10], ['signpost', 50, 46, 312, 5], ['palette', 85, 70, 146, 18], ['plant', 15, 77, 122, 14]]],
-    made: ['red', r ? `What ${nick()} does with Claude` : 'What did you do with Claude?', [['chat', 50, 47, 310, 7], ['palette', 86, 74, 138, 17], ['books', 14, 76, 126, -14]]],
+    try: ['aqua', 'What sounds like fun?', [['mic', 13, 38, 130, -10], ['signpost', 50, 46, 312, 5], ['palette', 85, 70, 146, 18], ['plant', 15, 77, 122, 14]]],
+    made: ['red', r ? `What ${nick()} does with Claude` : 'Anything fun with Claude?', [['chat', 50, 47, 310, 7], ['palette', 86, 74, 138, 17], ['books', 14, 76, 126, -14]]],
     think: ['lilac', 'Think it through', [['books', 15, 72, 140, -12], ['bulb', 50, 46, 270, 7], ['compass', 86, 68, 140, 16]]],
     ideas: ['mint', r ? `Ideas with ${nick()}` : `Tell ${big()}`, [['bulb', 15, 40, 124, -9], ['letter', 50, 50, 280, 6], ['handset', 86, 66, 140, 16]]],
-    show: ['blue', `What ${nick()} is building`, [['stairs', 47, 45, 318, 6], p === 'b' ? ['dumbbell', 85, 74, 140, 18] : ['palette', 85, 74, 150, 18]]],
+    both: ['plum', r ? `What you and ${nick()} are up to` : 'What we\'re both up to', [['palette', 14, 72, 148, -13], ['bricks', 50, 46, 300, 5], ['mug', 87, 68, 138, 14]]],
     paths: ['aqua', `Where could ${nick()} go?`, [['mapin', 14, 70, 140, -13], ['drone', 50, 42, 320, 7], ['cap', 85, 70, 150, 16]]]
   }[u];
   return [V[0], u + p, `<h1>${V[1]}</h1>` + pile(V[2])];

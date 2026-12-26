@@ -211,6 +211,9 @@ nav em{position:absolute;top:5px;left:calc(50% + 14px);width:13px;height:13px;bo
 .quote{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);border-radius:18px 18px 18px 6px;padding:14px 16px;-webkit-user-select:text;user-select:text}.pn .quote{background:#fffdf9;color:var(--dk)}
 details .ladder{margin:6px 0 14px}details .quote,details label{margin-bottom:14px}details .ladder+.quote{margin-top:-2px}details div+.ladder{margin-top:22px}
 .tabs button{position:relative}.tabs em{position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:#ff3a14;border:2px solid var(--bg)}
+/* both of us */
+.wc{position:relative}.nu{position:absolute;z-index:1;left:18px;top:14px;font-style:normal;font-weight:750;font-size:13px;background:#ff3a14;color:#1a1426;border-radius:99px;padding:4px 12px}
+.pn .link{font-weight:700}.pj+.bub{margin-top:0}
 /* new in the app, and the guide */
 .news{position:relative;border-radius:34px;background:radial-gradient(90% 70% at 10% 0,#ffffff3d,#fff0 75%),var(--fplum);color:var(--tplum);padding:24px 12px 10px;display:grid;gap:16px;margin-top:20px}
 .news .po{position:absolute;right:-8px;top:-50px;width:158px;height:158px;object-fit:contain}.news h2{padding:0 136px 0 10px;min-height:62px}
@@ -307,6 +310,7 @@ nav{left:34px;transform:none;bottom:28px}:root:not([data-look=night],[data-look=
 .mini .shelf li{width:92px}.mini .shelf li::before{top:68px;height:9px}.mini .shelf img{width:78px;height:78px}.mini .shelf b{font-size:14px;margin-top:5px}
 .mini .jots{gap:7px}.mini .jots button{border-radius:17px 17px 17px 6px;padding:9px 13px}
 .mini .mk{border-radius:20px;padding:14px;gap:8px;margin-top:12px}.mini .mk>img{width:86px;height:86px;top:-14px;right:-4px}.mini .mk .tag,.mini .mk h3{margin-right:76px}.mini .mk h3{font-size:18px}.mini .quote{padding:10px 13px;border-radius:15px 15px 15px 5px}
+.mini .nu{left:12px;top:-2px;font-size:12px;padding:2px 9px}
 .mini .news{border-radius:22px;padding:14px 8px 6px;gap:10px;margin-top:4px}.mini .news .po{width:86px;height:86px;top:-14px;right:-4px}.mini .news h2{padding:0 78px 0 7px;min-height:44px}.mini .news ul{gap:6px}
 .mini .news li button{gap:8px;border-radius:17px;padding:6px 11px 6px 5px}.mini .news li img{width:44px;height:44px}.mini .news li b{font-size:15.5px}.mini .news li small{font-size:13.5px;margin-top:1px}
 .mini .gp{gap:13px!important}.mini .say{font-size:16px;line-height:1.4}.mini .gl{gap:12px}.mini .gl li{gap:9px}.mini .gl img{width:52px;height:52px;margin:-4px 0 -4px -5px}.mini .gl b{font-size:16px}
