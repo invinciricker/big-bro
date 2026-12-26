@@ -55,13 +55,13 @@ export function draw(top) {
   $('top').innerHTML = `<button type="button" class="me" data-a="acct:open" aria-label="${esc(name(m))}, your account"><img src="img/bead-${V.BEAD[m]}.webp" alt="">${esc(name(m))}</button>` + (ui().visit ? '<button type="button" class="x" data-a="gresume">Back to the guide</button>' : t === 'priv' ? '<span class="only"><img src="img/lock.webp" alt="">Only you</span>' : m === 'r' ? `<div id="pair" role="group" aria-label="Who you are with">${['b', 's'].map(x => `<button type="button" id="w-${x}" data-a="with:${x}" aria-pressed="${p === x}">${esc(name(x))}${p !== x && waiting(x) ? '<em aria-label="Something new"></em>' : ''}</button>`).join('')}</div>` : '') + (St.state.online ? '' : '<span class="off">Offline</span>');
   V.look();
   if (k !== shown) { $('hero').innerHTML = html; shown = k; if (t === 'us') beads(); if (t === 'money') spinner($('spin'), V.goal().g); }
-  if (at) $$('.ob', $('hero')).forEach((e, i, a) => { const v = at[Object.keys(V.KINDS)[a.length - 1 - i]]; ['--x', '--y', '--s', '--d'].forEach((n, j) => e.style.setProperty(n, v[j])); e.style.zIndex = v[2]; });
+  if (at) $$('.ob', $('hero')).forEach((e, i, a) => { const v = at[Object.keys(V.KINDS)[a.length - 1 - i]]; ['--x', '--y', '--s', '--d'].forEach((n, j) => e.style.setProperty(n, v[j])); e.style.zIndex = v[2]; e.classList.toggle('main', v[2] === 210); });
   if (t === 'money') paint(); if (t === 'priv') P.touch();
   sheet.className = t === 'us' ? '' : 'lift'; sheet.innerHTML = VIEW[t]();
   $('nav').innerHTML = tabs().map(x => `<button type="button" id="t-${x}" data-a="tab:${x}"${x === t ? ' aria-current="page"' : ''}><img src="img/${x === 'proj' && p === 's' ? 'n-signpost' : NAV[x][1]}.webp" alt="">${x !== t && dot(x) ? '<em role="img" aria-label="Something new"></em>' : ''}${NAV[x][0]}</button>`).join('');
   sheet.scrollTop = top === 1 ? 0 : y; if (top === 1) scrollTo(0, 0); else $$('.objs').forEach((x, i) => { x.scrollLeft = objs[i] ?? 0; });
   if (focus) $(focus)?.focus({preventScroll: true});
-  const on = $$('.tabs [aria-pressed=true]').at(-1); if (on && on.offsetLeft > innerWidth * .6) on.parentElement.scrollLeft = on.offsetLeft - 60;
+  $$('.tabs').forEach(x => { const on = x.querySelector('[aria-pressed=true]'); const at = on ? on.offsetLeft - x.offsetLeft : 0; if (on && at + on.offsetWidth > x.clientWidth - 40) x.scrollLeft = at - 60; });
   $('log')?.scrollTo(0, 1e6); deck(judge); if (t === 'proj') { if (!V.opened()) (ui().saw ||= {})[p + 'u-' + V.sub()] = V.latest(); } else if (t !== 'us') (ui().saw ||= {})[p + t] = V.latest(); save();
 }
 function drawGuide(top) {
@@ -157,6 +157,7 @@ const DO = {
   unrem(k) { const v = get(k); keep(k); toast('Removed', () => keep(k, v)); },
   nudge() { ui().nudge = (ui().nudge || 0) + 1; }, hide(v) { keep('set:' + v, 1); },
 
+  desk() { document.documentElement.classList.remove('desk'); return 0; },
   kind(v) { ui().kind = ui().kind === v ? '' : v; if (ui().kind) setTimeout(() => $(did('need'))?.scrollIntoView({block: 'center', behavior: still.matches ? 'auto' : 'smooth'}), 60); },
   need() { const k = ui().kind, t = val('need'); if (!t && !['listen', 'rough'].includes(k)) return miss('need', 'Say a little about it first'); put('need', t ? {k, t} : {k}); ui().kind = ''; clear('need'); toast('Sent to ' + name(other())); return 1; },
   when(v) { const [to, w] = v.split(','); const h = of('heard').find(x => x.to === to && x.by === me()); put('heard', {to, w}, h?.id); toast(`${name(other())} knows you will call`); },

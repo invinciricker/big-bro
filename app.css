@@ -248,6 +248,75 @@ nav{left:34px;transform:none;bottom:28px}:root:not([data-look=night],[data-look=
 @media(min-width:980px) and (max-height:700px){.pile .ob{scale:1.15}}
 @media(hover:hover){.tile:hover img{transform:translateY(-4px) rotate(-5deg)}.tile[aria-pressed=true]:hover img{transform:translateY(-10px) rotate(-8deg) scale(1.16)}button.pj:hover,.nows button:hover{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#strand .fresh::after{display:none}}
+/* a phone that shows the browser's computer version: one line that is big enough to read */
+#desk{display:none}.desk #desk{position:fixed;z-index:40;inset:0 0 auto;display:grid;gap:.5em;padding:.9em 1em 1em;background:var(--dk);color:#fff;font-size:calc(var(--tiny)*16px);line-height:1.35}#desk button{font-size:1em;min-height:2.6em;border-radius:99px;background:#fff;color:#1a1426;font-weight:700}
+/* very small windows, such as the outside screen of a folding phone. js/look.js puts .mini on the page.
+   The menu is at the top, because the cameras can cover the bottom corner of such a screen. */
+.mini{scroll-padding:54px 0 16px}.mini body{font-size:15px;line-height:1.38}
+.mini h2{font-size:19px}.mini h3{font-size:16px}.mini .soft,.mini label{font-size:14px}.mini .xl{line-height:1.1}
+.mini .go,.mini .alt{min-height:42px;padding:9px 17px}.mini form{gap:10px}
+.mini input,.mini textarea,.mini select{min-height:44px;padding:9px 13px;border-radius:13px}.mini .tick input{min-height:0;padding:0}
+.mini nav{top:calc(4px + env(safe-area-inset-top,0px));bottom:auto;width:calc(100% - 8px);max-width:560px;padding:2px;border-radius:22px;box-shadow:0 5px 16px #1a142633,0 0 0 1px #1a142614}
+.mini nav button{flex:1 1 0;min-width:0;min-height:40px;padding:0;font-size:0;display:flex;align-items:center;justify-content:center;border-radius:20px}
+.mini nav img{position:static;width:32px;height:32px;margin:0;flex:none}
+.mini nav [aria-current]{flex:0 0 auto;font-size:14px;gap:5px;padding:0 13px 0 7px;background:var(--card)}.mini nav [aria-current] img{transform:none}
+.mini nav em{top:4px;left:calc(50% + 7px);width:11px;height:11px;border-width:2px}
+.mini.kb nav{display:none}.mini.kb{scroll-padding-top:30px}.mini.kb dialog{scroll-padding-top:30px}
+.mini body.guide nav{padding:3px;gap:6px}.mini body.guide nav button{min-height:38px;padding:0 16px;font-size:15px}
+.mini #top{min-height:0;gap:6px;padding:calc(49px + env(safe-area-inset-top,0px)) 9px 0}.mini #top:empty{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.mini .me{font-size:15px;gap:5px;min-height:38px}.mini .me img{width:30px;height:30px;margin:0}
+.mini #pair{padding:2px}.mini #pair button{min-height:34px;padding:0 13px;font-size:14px}.mini #pair em{top:3px;right:3px}
+.mini .off{font-size:13px;padding:3px 9px}.mini .only{font-size:14px;gap:4px;padding:3px 12px 3px 5px}.mini .only img{width:24px;height:24px}.mini .x{min-height:36px;padding:0 15px;font-size:14px}
+.mini #hero{display:grid;grid-template:1fr auto/minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:4px 14px 0}.mini #hero>:is(h1,.sub,.amt){grid-column:1;padding:0}
+.mini #hero h1{font-size:20px;line-height:1.12}.mini #hero .sub,.mini .amt{font-size:14px;line-height:1.3;margin-top:3px}
+.mini #hero:has(.sub,.amt)>h1{align-self:end}
+.mini #strand,.mini .ob:not(.main){display:none}
+.mini .pile{grid-area:1/2/span 2;width:76px;height:76px;margin:-6px -4px -10px 0}.mini .ob{left:0;top:0;width:100%;height:100%;margin:0;transform:none}
+.mini .spin{grid-area:1/2/span 2;width:92px;margin:-14px -6px -14px 0;translate:none;scale:1}
+.mini:root:not([data-look=night],[data-look=mix]) .deep #glow{background:radial-gradient(84px 80px at calc(100% - 50px) 118px,var(--g3,#ffffff40),#fff0),radial-gradient(90% 60% at 90% 100%,var(--g2),#0000 70%)}
+.mini #sheet{border-radius:22px 22px 0 0;margin-top:9px;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.mini #sheet>section,.mini #sheet>.wrap{padding:16px 14px 0;gap:10px}.mini .lift>:first-child,.mini #sheet>:first-child{padding-top:15px!important}
+.mini :is(.tabs,.nows,.fan,.objs,.shelf){margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+.mini .row{gap:7px 10px}.mini .pn{border-radius:20px;padding:13px 14px;gap:9px}
+.mini .pn.o{min-height:78px;padding-right:84px;margin-top:6px}.mini .pn.o>.po{width:84px;height:84px;top:-12px;right:-4px}.mini .pn.o>.row{margin-right:-70px}
+.mini .bub{padding:9px 13px;border-radius:17px 17px 17px 6px}.mini .bub.me{border-radius:17px 17px 6px 17px}.mini .bub+.bub{margin-top:-15px}
+.mini .shut{height:66px}.mini .shut i{border-radius:18px}.mini .li li{gap:9px;padding:9px 0}.mini .help a{padding:9px 14px;font-size:14px}.mini .fam li img{width:34px;height:34px}
+.mini .facts{gap:11px}.mini .todo li{min-height:42px;padding:5px 0;line-height:1.25}.mini .todo button{min-height:36px}.mini details{border-radius:16px;padding:0 13px}.mini summary{min-height:44px;padding:7px 0;line-height:1.25}
+.mini .fan{padding-top:8px;padding-bottom:12px}.mini .fan li{width:158px;min-height:118px;border-radius:19px;padding:12px 38px 12px 13px;margin-right:-26px}.mini .fan li:last-child{padding-right:13px;margin-right:0}.mini .fan li .xl{font-size:30px}
+.mini .tag{font-size:13px;padding:4px 11px}
+.mini .tiles{gap:8px;padding-top:0}.mini .tile{min-height:64px;padding:9px 8px 9px 60px;border-radius:18px;align-content:center;font-size:14.5px}.mini .tile small{font-size:13px;margin-top:2px;line-height:1.25}
+.mini .tile img{top:50%;left:2px;width:56px;height:56px;margin-top:-28px}.mini .tile[aria-pressed=true] img{transform:rotate(-8deg) scale(1.1)}.mini .tile:last-child:nth-child(odd){padding:9px 12px 9px 60px;min-height:60px}
+.mini .picks{gap:7px}.mini .pick{padding:50px 4px 9px;margin-top:12px;border-radius:18px;font-size:14px}.mini .pick img{width:76px;margin-left:-38px;top:-20px}.mini .pick small{font-size:13px}
+.mini .chips{gap:6px}.mini .chips button{padding:8px 13px;min-height:40px;border-radius:20px;font-size:14.5px}.mini .tall button{padding:9px 14px}
+.mini .big{font-size:30px}.mini .bars{gap:9px}.mini .bars i{height:14px}.mini .bar{height:18px}
+.mini .tabs{gap:3px;padding-top:0;padding-bottom:0}.mini .tabs button{min-height:40px;padding:0 13px;font-size:14.5px}
+.mini .pj{min-height:92px;padding:13px 96px 13px 14px;border-radius:20px;margin-top:8px}.mini .pj>img,.mini .pj>.paint{width:104px;height:104px;right:-6px;top:-10px}
+.mini .pj .xl{font-size:18px}.mini .pj span{margin-top:4px;font-size:14px}.mini .pj em{margin-top:6px;font-size:13px}.mini .pj .go{margin-top:9px}
+.mini .nows{gap:9px;margin-top:-4px;padding-top:18px;padding-bottom:4px}.mini .nows li{width:min(246px,76vw)}.mini .nows button{min-height:104px;padding:14px 88px 12px 14px;gap:4px;border-radius:20px}.mini .nows img{left:auto;right:-4px;top:-16px;width:96px;height:96px}
+.mini .nows em{top:auto;bottom:12px;right:11px;font-size:12.5px;padding:3px 9px}.mini .nows b{font-size:17px}.mini .nows span{font-size:14px}
+.mini .ladder{gap:7px}.mini .ladder li{gap:10px;padding-left:0}.mini .ladder li::before{width:29px;height:29px;font-size:14px}
+.mini .st i{flex-basis:34px;height:calc(16px + var(--h)*9px)}.mini .st i::before{height:14px}
+.mini .deck{height:196px;margin:0}.mini .dc{inset:14px 6px 6px;border-radius:22px;padding:14px;justify-content:center;transform:translate3d(0,calc(var(--k)*-6px),calc(var(--k)*-50px)) rotate(calc(var(--k)*var(--z)*.6deg))}.mini .dc p{font-size:18px;padding-right:104px}.mini .dc img{left:auto;right:-2px;top:50%;width:124px;height:124px;margin:-62px 0 0}
+.mini .yn .go,.mini .yn .alt{padding:9px 6px}.mini .kept img{width:56px;height:56px;margin-right:-15px}
+.mini .ppl{gap:8px}.mini .ppl li{padding:11px 76px 11px 14px;border-radius:18px}.mini .ppl li img{width:70px;height:70px;margin-top:-35px}
+.mini .eat li{padding:5px 0}.mini .pm{width:40px;height:40px;min-height:40px}
+.mini .cl{border-radius:22px;padding:14px;gap:10px;margin-top:4px}.mini .cl pre{max-height:180px}.mini .log{max-height:210px}
+.mini .objs button{width:58px;height:58px;border-radius:16px}
+.mini .wk{gap:7px}.mini .wk li{border-radius:18px;gap:8px;padding:4px 9px 4px 4px}.mini .wk img{width:46px;height:46px}.mini .wk .alt,.mini .wk .ok{min-height:40px;padding:7px 13px}.mini .wk .ok{display:flex;align-items:center}
+.mini .tally{gap:7px}.mini .tally li{border-radius:18px;padding:10px 12px;font-size:14px}.mini .tally b{font-size:20px}
+.mini .shelf li{width:92px}.mini .shelf li::before{top:68px;height:9px}.mini .shelf img{width:78px;height:78px}.mini .shelf b{font-size:14px;margin-top:5px}
+.mini .jots{gap:7px}.mini .jots button{border-radius:17px 17px 17px 6px;padding:9px 13px}
+.mini .mk{border-radius:20px;padding:14px;gap:8px;margin-top:12px}.mini .mk>img{width:86px;height:86px;top:-14px;right:-4px}.mini .mk .tag,.mini .mk h3{margin-right:76px}.mini .mk h3{font-size:18px}.mini .quote{padding:10px 13px;border-radius:15px 15px 15px 5px}
+.mini .news{border-radius:22px;padding:14px 8px 6px;gap:10px;margin-top:4px}.mini .news .po{width:86px;height:86px;top:-14px;right:-4px}.mini .news h2{padding:0 78px 0 7px;min-height:44px}.mini .news ul{gap:6px}
+.mini .news li button{gap:8px;border-radius:17px;padding:6px 11px 6px 5px}.mini .news li img{width:44px;height:44px}.mini .news li b{font-size:15.5px}.mini .news li small{font-size:13.5px;margin-top:1px}
+.mini .gp{gap:13px!important}.mini .say{font-size:16px;line-height:1.4}.mini .gl{gap:12px}.mini .gl li{gap:9px}.mini .gl img{width:52px;height:52px;margin:-4px 0 -4px -5px}.mini .gl b{font-size:16px}
+.mini #toast{bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;border-radius:16px;padding:8px 14px}
+.mini dialog{border-radius:22px 22px 0 0;padding:15px 14px calc(18px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 8px);margin:auto auto 0}.mini dialog>div{gap:10px}
+.mini .idc{gap:10px}.mini .idc img{width:50px;height:50px;margin:-3px}.mini .idc h2{font-size:22px}.mini .menu button{min-height:44px;font-size:15.5px}.mini .code{padding:10px 13px;font-size:14px}
+.mini .looks{gap:9px}.mini .looks li{border-radius:20px;padding:3px}.mini .lk{min-height:66px;padding:9px 12px;border-radius:17px}.mini .lk i{width:22px;height:22px;margin-right:-5px}.mini .lk b{font-size:15px}
+@media(max-width:329px){.mini nav [aria-current]{flex:1 1 0;font-size:0;gap:0;padding:0}}
+@media(max-width:299px){.mini .tiles{grid-template-columns:minmax(0,1fr)}.mini .tile{min-height:58px}}
+@media(max-width:239px){.mini #hero h1{font-size:18px}.mini .pile{width:54px;height:54px}.mini .spin{width:64px}.mini .picks{grid-template-columns:repeat(2,minmax(0,1fr))}.mini nav img{width:28px;height:28px}.mini .me{font-size:0}}
 /* colour styles, chosen in the account window: data-look on <html>, and on each small tile there.
    --sun to --red are cards, --f… the big coloured grounds, --t… the text on them, --dk dark text on colour */
 :root[data-look=coast],.lk[data-look=coast]{--g1:#ffffff52;--g2:#1a14262e;--cord:var(--dk);--sun:#ffd68a;--pink:#ffae9b;--aqua:#8bdcf0;--mint:#97e3c3;--lilac:#bccffb;--cream:#f0e6cf;--red:#ff8468;--blue:#0a4f92;--green:#0a6b58;--leaf:#12a386;--dk:#06293b;--fred:#ff8d74;--fsun:#17c3c6;--tsun:var(--dk);--fpink:#ff8d74;--fgreen:#0a6b58;--fblue:#0a4f92;--faqua:#7fd0ff;--fmint:#8fe3c4;--flilac:#b4caf9;--fplum:#2f3f9f}

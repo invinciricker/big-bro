@@ -117,7 +117,7 @@ export function priv() {
 export function hero() {
   if (shut()) return ['plum', 'shut', `<h1>Private goals</h1><p class="sub">You put a code on this page.</p>${pile([['lock', 50, 50, 280, 8]])}`];
   const o = found();
-  if (o?.k === 'sg') return ['plum', S.ui.open + o.x.n, `<h1>${esc(o.x.n)}</h1><p class="amt" id="p-amt"></p><div class="pile"><div class="ob" style="--x:50;--y:47;--s:300;--d:8;--i:0">${paint(o.x.o, part(o.x), 'p-paint')}</div></div>`];
+  if (o?.k === 'sg') return ['plum', S.ui.open + o.x.n, `<h1>${esc(o.x.n)}</h1><p class="amt" id="p-amt"></p><div class="pile"><div class="ob main" style="--x:50;--y:47;--s:300;--d:8;--i:0">${paint(o.x.o, part(o.x), 'p-paint')}</div></div>`];
   if (o?.k === 'am') return ['plum', S.ui.open, `<h1>${esc(o.x.n)}</h1>${o.x.w ? `<p class="sub">${esc(o.x.w)}</p>` : ''}` + pile([[o.x.o, 51, 48, 300, 12]])];
   const V = {
     now: ['Private goals', 'No one else sees this page.', [['diary', 49, 48, 306, 7], ['pig', 14, 74, 140, -14], ['flag', 87, 70, 150, 17]]],
