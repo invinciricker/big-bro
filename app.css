@@ -310,7 +310,8 @@ nav{left:34px;transform:none;bottom:28px}:root:not([data-look=night],[data-look=
 .mini .news{border-radius:22px;padding:14px 8px 6px;gap:10px;margin-top:4px}.mini .news .po{width:86px;height:86px;top:-14px;right:-4px}.mini .news h2{padding:0 78px 0 7px;min-height:44px}.mini .news ul{gap:6px}
 .mini .news li button{gap:8px;border-radius:17px;padding:6px 11px 6px 5px}.mini .news li img{width:44px;height:44px}.mini .news li b{font-size:15.5px}.mini .news li small{font-size:13.5px;margin-top:1px}
 .mini .gp{gap:13px!important}.mini .say{font-size:16px;line-height:1.4}.mini .gl{gap:12px}.mini .gl li{gap:9px}.mini .gl img{width:52px;height:52px;margin:-4px 0 -4px -5px}.mini .gl b{font-size:16px}
-.mini #toast{bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;border-radius:16px;padding:8px 14px}
+.mini .gate form{grid-template-columns:auto minmax(0,1fr);column-gap:14px}.mini .gate form>*{grid-column:1/-1}.mini .gate form>.soft{order:1}.mini .gate form>.err{order:2}.mini .gate form>.tick{order:3;grid-column:1}.mini .gate form>div{order:4;grid-column:2}
+.mini #toast{left:10px;transform:none;max-width:calc(100% - 20px);bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;border-radius:16px;padding:8px 14px}
 .mini dialog{border-radius:22px 22px 0 0;padding:15px 14px calc(18px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 8px);margin:auto auto 0}.mini dialog>div{gap:10px}
 .mini .idc{gap:10px}.mini .idc img{width:50px;height:50px;margin:-3px}.mini .idc h2{font-size:22px}.mini .menu button{min-height:44px;font-size:15.5px}.mini .code{padding:10px 13px;font-size:14px}
 .mini .looks{gap:9px}.mini .looks li{border-radius:20px;padding:3px}.mini .lk{min-height:66px;padding:9px 12px;border-radius:17px}.mini .lk i{width:22px;height:22px;margin-right:-5px}.mini .lk b{font-size:15px}
